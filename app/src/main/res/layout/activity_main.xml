@@ -50,6 +50,17 @@
             android:focusable="true"
             android:clickable="true" />
 
+        <TextView
+            android:id="@+id/tvFeeds"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Feeds"
+            android:textColor="#4a9aff"
+            android:textSize="16sp"
+            android:paddingStart="12dp"
+            android:focusable="true"
+            android:clickable="true" />
+
     </LinearLayout>
 
     <TextView

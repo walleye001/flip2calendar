@@ -1,14 +1,22 @@
-# Flip2Calendar
+# flip2calendar-revised
+
+> This project is a fork maintained in [IanKaczynski/flip2calendar](https://github.com/IanKaczynski/flip2calendar), based on the original project by [jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar). The revised remote iCalendar functionality is an independent modification and is not the upstream project's official release.
+
+## Remote iCalendar feeds
+
+`flip2calendar-revised` can be used without a Google account, Google OAuth, or Google services. It supports read-only `http://`, `https://`, `webcal://`, and `webcals://` iCalendar feeds. Open **Feeds** from the main screen or source chooser, enter an optional calendar name and feed URL, then add or refresh it. Feed events are read-only and cached in app-private storage for use when a refresh fails.
+
+The feed parser supports all-day and timed events, UTC/floating/fixed-offset values and IANA time zones, plus basic daily, weekly, monthly, and yearly recurrence rules. Recurrences are expanded for a bounded display window. `RDATE` and `EXDATE` entries are also supported.
 
 A native Android calendar app originally built for a jailbroken **TCL Flip 2** running AOSP 11. 
-<br/>Syncs with Google Calendar via the REST API — no Google Play Services required, no WebView dependency, fully D-pad navigable.
+<br/>Google Calendar sync remains available as an optional integration. The app does not require Google Play Services or a WebView and is fully D-pad navigable.
 <br/>This app should work fine on other flip phones as long as they are jailbroken and running at least Android 10. 
 <br/>NOTE This app will not work on flip phones running KaiOS.
 
-You can get the app (APK) here: https://github.com/jevdemon/flip2calendar/releases/tag/v1.1
-<br/>Version 1.2 fixes a notification bug for older phones like the ZTE Cymbal 2. This release also renames the app to FlipCalendar because  I noticed people are starting to use the app on flip phones other than a TCL Flip 2. Lastly, this release lowers the minSdk to 29 in Flip2Calendar\app\build.gradle.kts, enabling the app to be installed and used on flip phones running an older version of Android (v10).
+Releases for this fork/revision: https://github.com/IanKaczynski/flip2calendar/releases
+<br/>Version 1.2 fixes a notification bug for older phones like the ZTE Cymbal 2 and lowers `minSdk` to 29. This revised project continues support for flip phones running older Android versions and adds credential-free remote iCalendar subscriptions.
 
-Before using the app you’ll need to setup Google OAuth for your account – follow the instructions here: https://github.com/jevdemon/flip2calendar/blob/main/README.md#google-oauth-setup-required
+Google OAuth is optional. Remote iCalendar feeds can be used immediately without credentials. To use Google Calendar instead or in addition, follow the optional setup below.
 
 NOTE: If you need to jailbreak your TCL FLip 2 I suggest consulting one of the many online guides such as this one: https://docs.google.com/document/d/1-MIkXxDkNXKJvHGgAItGbsWlFX1xQ2j5q-o0eOtPYNk/mobilebasic and https://github.com/neutronscott/flip2/wiki.
 
@@ -20,6 +28,9 @@ It should also work on any de-Googled Android device running API 29+.
 
 ## Features
 
+- Subscribe to remote read-only iCalendar feeds without Google credentials
+- Refresh feeds manually and keep cached events when refresh fails
+- `webcal://` and `webcals://` feed URL support
 - Syncs with Google Calendar (read + write)
 - Create, edit, and delete events
 - Fully D-pad navigable — no touchscreen required
@@ -60,14 +71,14 @@ Optionally show Holidays:<br/>
 
 ### Option A — Install the APK directly
 
-1. Download the APK from the [latest release](https://github.com/jevdemon/flip2calendar/releases/latest)
+1. Download the APK from the [latest revised release](https://github.com/jevdemon/flip2calendar-revised/releases/latest)
 2. Install via ADB (the APK name in the example below may differ from the latest APK release name):
 ```bash
 adb install flipcalendar-v1.2.apk
 ```
 Or enable **Install from unknown sources** on your device and open the APK directly.
 
-3. On first launch the app will show a **Setup screen** — follow the steps below to create your Google OAuth credentials.
+3. On first launch the app shows a source/setup screen. Choose **Use Remote iCalendar Feeds** for credential-free use, or optionally configure Google OAuth.
 
 ### Option B — Build from source
 
@@ -75,7 +86,7 @@ See the [Build from Source](#build-from-source) section below.
 
 ---
 
-## Google OAuth Setup (Required)
+## Optional Google OAuth Setup
 
 NOTE:  Google updated their OAuth consent screen setup since I built this. Google now requires you to complete a Branding page before you can publish the app. If you run into an error publishing because of a Branding Page try this:
 
@@ -131,7 +142,7 @@ Every user needs their own Google OAuth credentials. This is a one-time setup an
 
 ### Step 5 — Enter credentials in the app
 
-1. Launch Flip2Calendar — the Setup screen will appear on first launch
+1. Launch flip2calendar-revised — the Setup screen will appear on first launch
 2. Enter your **Client ID** (ends in `.apps.googleusercontent.com`)
 3. Enter your **Client Secret** (starts with `GOCSPX-`)
 4. Tap **Save and Continue**
@@ -147,14 +158,15 @@ Every user needs their own Google OAuth credentials. This is a one-time setup an
 ### Requirements
 
 - Android Studio
-- Android SDK API 30+
-- A Google account
+- Android SDK API 36 for this source build
+- JDK 17 or an Android Studio-provided JDK
+- A Google account only if using optional Google Calendar integration
 
 ### Steps
 
 1. Clone the repo:
 ```bash
-git clone https://github.com/jevdemon/flip2calendar.git
+git clone https://github.com/IanKaczynski/flip2calendar.git
 cd flip2calendar
 ```
 
@@ -166,7 +178,7 @@ cd flip2calendar
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-4. Follow the OAuth setup steps above when the app launches
+4. Choose remote feeds or, for Google Calendar, follow the optional OAuth setup steps above
 
 ---
 

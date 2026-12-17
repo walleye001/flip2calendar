@@ -19,6 +19,9 @@ class SetupActivity : AppCompatActivity() {
         val etClientSecret = findViewById<EditText>(R.id.etClientSecret)
         val btnSave = findViewById<Button>(R.id.btnSaveCredentials)
         val tvLink = findViewById<TextView>(R.id.tvSetupLink)
+        findViewById<Button>(R.id.btnRemoteFeeds).setOnClickListener {
+            startActivity(Intent(this, IcsFeedManagerActivity::class.java))
+        }
 
         // Make the GitHub link clickable
         tvLink.setOnClickListener {
@@ -68,6 +71,14 @@ class SetupActivity : AppCompatActivity() {
             Toast.makeText(this, "Credentials saved!", Toast.LENGTH_SHORT).show()
 
             // Launch MainActivity
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (IcsFeedRepository(this).feeds().isNotEmpty()) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
         }

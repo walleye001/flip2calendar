@@ -14,7 +14,7 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="FlipCalendar"
+        android:label="flip2calendar-revised"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Flip2Calendar"
@@ -57,6 +57,11 @@
 
         <activity
             android:name=".OptionsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".IcsFeedManagerActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

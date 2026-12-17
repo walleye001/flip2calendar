@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Flip2Calendar"
+rootProject.name = "flip2calendar-revised"
 include(":app")

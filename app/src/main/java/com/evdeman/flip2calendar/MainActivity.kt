@@ -117,6 +117,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
     private lateinit var tvNewEvent: TextView
     private lateinit var tvOptions: TextView
+    private lateinit var tvFeeds: TextView
+    private var googleEvents = mutableListOf<CalendarEvent>()
+    private var remoteEvents = mutableListOf<CalendarEvent>()
 
     private val optionsLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
@@ -126,7 +129,14 @@ class MainActivity : AppCompatActivity() {
             if (accessToken != null) {
                 fetchCalendarEvents(accessToken)
             }
+            loadRemoteFeeds(refresh = true)
         }
+    }
+
+    private val feedsLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) {
+        loadRemoteFeeds(refresh = true)
     }
 
     private var allEvents = mutableListOf<CalendarEvent>()
@@ -137,7 +147,8 @@ class MainActivity : AppCompatActivity() {
 
         // Redirect to setup if credentials not configured
         val storedClientId = getClientId(this)
-        if (storedClientId.isEmpty()) {
+        val repository = IcsFeedRepository(this)
+        if (storedClientId.isEmpty() && repository.feeds().isEmpty()) {
             startActivity(Intent(this, SetupActivity::class.java))
             finish()
             return
@@ -185,6 +196,10 @@ class MainActivity : AppCompatActivity() {
             tvOptions.setTextColor(if (hasFocus) Color.WHITE else Color.parseColor("#AAAAAA"))
             tvOptions.setBackgroundColor(if (hasFocus) Color.parseColor("#2a4a7a") else Color.TRANSPARENT)
         }
+        tvFeeds = findViewById(R.id.tvFeeds)
+        tvFeeds.setOnClickListener { feedsLauncher.launch(Intent(this, IcsFeedManagerActivity::class.java)) }
+        tvFeeds.isFocusable = true
+        tvFeeds.isFocusableInTouchMode = true
 
         // Ensure DPad can reach the New Event and Options buttons
         tvNewEvent.isFocusable = true
@@ -196,6 +211,8 @@ class MainActivity : AppCompatActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
         }
 
+        loadRemoteFeeds(refresh = repository.feeds().isEmpty() == false)
+
         // Handle OAuth redirect if app was launched fresh from browser
         val code = intent?.data?.getQueryParameter("code")
         if (code != null) {
@@ -205,9 +222,9 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
-            if (accessToken == null) {
+            if (accessToken == null && storedClientId.isNotEmpty() && IcsFeedRepository(this).feeds().isEmpty()) {
                 startOAuth()
-            } else {
+            } else if (accessToken != null) {
                 fetchCalendarEvents(accessToken)
             }
         }
@@ -374,8 +391,11 @@ class MainActivity : AppCompatActivity() {
                     eventsList.sortedWith(compareBy { it.dateKey })
                 }
                 android.util.Log.d("Flip2Cal", "Total events fetched: ${events.size}")
+                googleEvents.clear()
+                googleEvents.addAll(events)
                 allEvents.clear()
-                allEvents.addAll(events)
+                allEvents.addAll(remoteEvents)
+                allEvents.addAll(googleEvents)
                 tvStatus.visibility = View.GONE
                 renderEvents()
 
@@ -422,6 +442,38 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 prefs.edit().remove(KEY_ACCESS_TOKEN).apply()
                 startOAuth()
+            }
+        }
+    }
+
+    private fun loadRemoteFeeds(refresh: Boolean) {
+        scope.launch {
+            try {
+                val parsed = withContext(Dispatchers.IO) {
+                    val repository = IcsFeedRepository(this@MainActivity)
+                    buildList {
+                        repository.feeds().filter { it.enabled }.forEach { feed ->
+                            val ics = try {
+                                if (refresh) repository.refresh(feed)
+                                else repository.cached(feed.id) ?: repository.refresh(feed)
+                            } catch (e: Exception) {
+                                android.util.Log.w("Flip2Cal", "Feed ${feed.name} refresh failed: ${e.message}")
+                                repository.cached(feed.id)
+                            }
+                            if (ics != null) addAll(IcsParser.parse(ics, feed.name))
+                        }
+                    }
+                }
+                remoteEvents.clear()
+                remoteEvents.addAll(parsed)
+                allEvents.clear()
+                allEvents.addAll(remoteEvents)
+                allEvents.addAll(googleEvents)
+                if (allEvents.isNotEmpty()) tvStatus.visibility = View.GONE
+                renderEvents()
+            } catch (e: Exception) {
+                tvStatus.visibility = View.VISIBLE
+                tvStatus.text = "Remote feed error: ${e.message}"
             }
         }
     }
