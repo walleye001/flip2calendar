@@ -58,7 +58,7 @@ Requirements:
 Clone this fork and build:
 
 ```text
-git clone https://github.com/IanKaczynski/flip2calendar.git
+git clone https://github.com/walleye001/flip2calendar.git
 cd flip2calendar
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk

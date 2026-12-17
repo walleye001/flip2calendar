@@ -103,7 +103,7 @@ class OptionsActivity : AppCompatActivity() {
             try {
                 val release = withContext(Dispatchers.IO) {
                     val request = Request.Builder()
-                        .url("https://api.github.com/repos/IanKaczynski/flip2calendar/releases/latest")
+                        .url("https://api.github.com/repos/walleye001/flip2calendar/releases/latest")
                         .header("Accept", "application/vnd.github+json")
                         .build()
                     client.newCall(request).execute().use { response ->
