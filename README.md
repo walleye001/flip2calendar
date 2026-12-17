@@ -1,6 +1,6 @@
 # flip2calendar-revised
 
-This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar), hosted at [IanKaczynski/flip2calendar](https://github.com/IanKaczynski/flip2calendar).
+This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar), hosted at [walleye001/flip2calendar](https://github.com/walleye001/flip2calendar).
 The remote iCalendar changes described below are independent modifications and are not part of the upstream project's official release.
 
 ## Fork-specific functionality
@@ -13,7 +13,7 @@ The remote iCalendar changes described below are independent modifications and a
 - Basic timed/all-day parsing, IANA/fixed-offset/UTC time zones, and daily/weekly/monthly/yearly recurrence expansion are supported.
 - Google Calendar remains available as an optional integration.
 
-Current fork releases: [IanKaczynski/flip2calendar releases](https://github.com/IanKaczynski/flip2calendar/releases)
+Current fork releases: [walleye001/flip2calendar releases](https://github.com/walleye001/flip2calendar/releases)
 
 ## Remote iCalendar feeds
 
@@ -38,7 +38,7 @@ Google setup instructions in this fork are intentionally kept brief to avoid dup
 
 ## Installation
 
-Download a test APK from the [fork releases](https://github.com/IanKaczynski/flip2calendar/releases), then install with ADB:
+Download a test APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
 
 ```text
 adb install -r flip2calendar-revised-v1.3-debug.apk
@@ -74,7 +74,7 @@ For device compatibility, jailbreak guidance, screenshots, troubleshooting, and 
 
 ## Contributing
 
-Issues and pull requests for fork-specific changes should be directed to [IanKaczynski/flip2calendar](https://github.com/IanKaczynski/flip2calendar). Upstream bug reports and fixes may also be useful to the original repository.
+Issues and pull requests for fork-specific changes should be directed to [walleye001/flip2calendar](https://github.com/walleye001/flip2calendar). Upstream bug reports and fixes may also be useful to the original repository.
 
 ## License
 
