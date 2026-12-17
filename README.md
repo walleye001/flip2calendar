@@ -13,7 +13,7 @@ The remote iCalendar changes described below are independent modifications and a
 - Basic timed/all-day parsing, IANA/fixed-offset/UTC time zones, and daily/weekly/monthly/yearly recurrence expansion are supported.
 - Google Calendar remains available as an optional integration.
 
-Current fork releases: [IanKaczynski/flip2calendar releases](https://github.com/walleye001/flip2calendar/releases)
+Current fork releases: [walleye001/flip2calendar releases](https://github.com/walleye001/flip2calendar/releases)
 
 ## Remote iCalendar feeds
 
