@@ -24,6 +24,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${secretsProperties.getProperty("GOOGLE_CLIENT_ID", "")}\"")
         buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${secretsProperties.getProperty("GOOGLE_CLIENT_SECRET", "")}\"")
+        buildConfigField("String", "FORK_RELEASE_TAG", "\"v1.3-revised\"")
     }
 
     buildFeatures {

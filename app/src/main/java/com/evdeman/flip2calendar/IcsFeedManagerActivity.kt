@@ -16,6 +16,10 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_ics_feeds)
         repository = IcsFeedRepository(this)
 
+        findViewById<Button>(R.id.btnConfigureGoogleFromFeeds).setOnClickListener {
+            SetupActivity.start(this)
+        }
+
         val url = findViewById<EditText>(R.id.etFeedUrl)
         val name = findViewById<EditText>(R.id.etFeedName)
         val status = findViewById<TextView>(R.id.tvFeedStatus)

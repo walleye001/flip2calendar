@@ -222,7 +222,7 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
-            if (accessToken == null && storedClientId.isNotEmpty() && IcsFeedRepository(this).feeds().isEmpty()) {
+            if (accessToken == null && storedClientId.isNotEmpty()) {
                 startOAuth()
             } else if (accessToken != null) {
                 fetchCalendarEvents(accessToken)

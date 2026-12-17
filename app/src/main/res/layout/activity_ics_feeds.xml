@@ -11,6 +11,7 @@
         android:padding="16dp">
         <TextView android:text="Remote iCalendar Feeds" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold"
             android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <Button android:id="@+id/btnConfigureGoogleFromFeeds" android:text="Configure Google Calendar" android:layout_width="match_parent" android:layout_height="wrap_content"/>
         <EditText android:id="@+id/etFeedName" android:hint="Calendar name (optional)" android:textColor="#FFFFFF" android:textColorHint="#AAAAAA"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
         <EditText android:id="@+id/etFeedUrl" android:hint="https://.../calendar.ics or webcal://..." android:textColor="#FFFFFF" android:textColorHint="#AAAAAA"

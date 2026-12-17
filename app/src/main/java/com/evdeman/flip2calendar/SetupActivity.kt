@@ -78,9 +78,20 @@ class SetupActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (IcsFeedRepository(this).feeds().isNotEmpty()) {
+        val openedForGoogleSetup = intent.getBooleanExtra(EXTRA_GOOGLE_SETUP, false)
+        if (!openedForGoogleSetup && IcsFeedRepository(this).feeds().isNotEmpty()) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
+        }
+    }
+
+    companion object {
+        const val EXTRA_GOOGLE_SETUP = "google_setup"
+
+        fun start(context: Context) {
+            context.startActivity(Intent(context, SetupActivity::class.java).apply {
+                putExtra(EXTRA_GOOGLE_SETUP, true)
+            })
         }
     }
 }

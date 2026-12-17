@@ -118,6 +118,35 @@
 
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btnConfigureGoogle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Configure Google Calendar"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:backgroundTint="#2a4a7a"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView
+            android:id="@+id/tvUpdateStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#CCCCCC"
+            android:textSize="14sp"
+            android:layout_marginTop="8dp"/>
+
+        <Button
+            android:id="@+id/btnCheckUpdates"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Check for Updated APK"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:backgroundTint="#333333"
+            android:layout_marginBottom="8dp"/>
+
         <!-- SAVE BUTTON -->
         <Button
             android:id="@+id/btnSaveOptions"
