@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -19,6 +20,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
+import java.time.ZonedDateTime
 import java.util.*
 
 // --- HTTP helpers -----------------------------------------------------
@@ -87,6 +89,14 @@ sealed class ListItem {
     data class Event(val event: CalendarEvent) : ListItem()
 }
 
+internal fun initialEventPosition(items: List<ListItem>, today: String): Int {
+    val upcoming = items.indexOfFirst { it is ListItem.Event && it.event.dateKey >= today }
+    return if (upcoming >= 0) upcoming else items.indexOfLast { it is ListItem.Event }
+}
+
+internal fun historyWindowStart(now: ZonedDateTime) =
+    now.toLocalDate().minusDays(IcsParser.HISTORY_DAYS).atStartOfDay(now.zone).toInstant()
+
 class MainActivity : AppCompatActivity() {
     companion object {
         const val REDIRECT_URI = "http://localhost"
@@ -121,6 +131,9 @@ class MainActivity : AppCompatActivity() {
     private var googleEvents = mutableListOf<CalendarEvent>()
     private var remoteEvents = mutableListOf<CalendarEvent>()
     private var remoteLoadGeneration = 0
+    private var userNavigated = false
+    private var lastSelectedEvent: CalendarEvent? = null
+    private var displayedDay: String? = null
     private val feedCacheListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key?.startsWith(IcsFeedRepository.CACHE_PREFIX) == true) {
             loadRemoteFeeds(refresh = false, fetchIfMissing = false)
@@ -161,6 +174,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_main)
+        installDpadFocusHighlight()
         listView = findViewById(R.id.listView)
         listView.itemsCanFocus = false
         listView.choiceMode = ListView.CHOICE_MODE_SINGLE
@@ -189,18 +203,9 @@ class MainActivity : AppCompatActivity() {
             } else todayDateStr()
             EventEditActivity.startForNew(this, dateStr)
         }
-        tvNewEvent.setOnFocusChangeListener { _, hasFocus ->
-            tvNewEvent.setTextColor(if (hasFocus) Color.WHITE else Color.parseColor("#4a9aff"))
-            tvNewEvent.setBackgroundColor(if (hasFocus) Color.parseColor("#2a4a7a") else Color.TRANSPARENT)
-        }
-
         tvOptions = findViewById(R.id.tvOptions)
         tvOptions.setOnClickListener {
             optionsLauncher.launch(Intent(this, OptionsActivity::class.java))
-        }
-        tvOptions.setOnFocusChangeListener { _, hasFocus ->
-            tvOptions.setTextColor(if (hasFocus) Color.WHITE else Color.parseColor("#AAAAAA"))
-            tvOptions.setBackgroundColor(if (hasFocus) Color.parseColor("#2a4a7a") else Color.TRANSPARENT)
         }
         tvFeeds = findViewById(R.id.tvFeeds)
         tvFeeds.setOnClickListener { feedsLauncher.launch(Intent(this, IcsFeedManagerActivity::class.java)) }
@@ -306,16 +311,8 @@ class MainActivity : AppCompatActivity() {
                 val events = withContext(Dispatchers.IO) {
                     val calendars = getCalendarList(accessToken)
                     val eventsList = mutableListOf<CalendarEvent>()
-                    val now = Calendar.getInstance().apply {
-                        set(Calendar.HOUR_OF_DAY, 0)
-                        set(Calendar.MINUTE, 0)
-                        set(Calendar.SECOND, 0)
-                        set(Calendar.MILLISECOND, 0)
-                    }
                     val end = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 60) }
-                    val timeMin = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
-                        .apply { timeZone = TimeZone.getTimeZone("UTC") }
-                        .format(now.time)
+                    val timeMin = historyWindowStart(ZonedDateTime.now()).toString()
                     val timeMax = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
                         .apply { timeZone = TimeZone.getTimeZone("UTC") }
                         .format(end.time)
@@ -528,19 +525,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderEvents() {
+        refreshDisplayedDay()
+        val previousEvent = if (userNavigated) lastSelectedEvent else null
+        val previousTop = listView.selectedView?.top
         val showHolidays = prefs.getBoolean(OptionsActivity.KEY_SHOW_HOLIDAYS, false)
         val hideFuture = prefs.getBoolean(OptionsActivity.KEY_HIDE_FUTURE, false)
         val daysAhead = prefs.getInt(OptionsActivity.KEY_DAYS_AHEAD, OptionsActivity.DEFAULT_DAYS_AHEAD)
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val todayKey = sdf.format(Date())
+        val historyKey = sdf.format(Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, -IcsParser.HISTORY_DAYS.toInt())
+        }.time)
         val cutoffDate = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, daysAhead) }
         val cutoffKey = sdf.format(cutoffDate.time)
         val filtered = allEvents.filter { event ->
             if (!showHolidays && event.isHoliday) return@filter false
+            if (event.dateKey < historyKey) return@filter false
             if (hideFuture && event.dateKey > todayKey) return@filter false
             if (event.dateKey > cutoffKey) return@filter false
             true
-        }
+        }.sortedBy { it.dateKey }
         val items = mutableListOf<ListItem>()
         var lastDate = ""
         for (event in filtered) {
@@ -550,11 +554,11 @@ class MainActivity : AppCompatActivity() {
             }
             items.add(ListItem.Event(event))
         }
-        if (items.isEmpty()) {
-            tvStatus.visibility = View.VISIBLE
-            tvStatus.text = "No events in the next $daysAhead days"
-        }
-        listView.adapter = object : ArrayAdapter<ListItem>(this, 0, items) {
+        tvStatus.visibility = if (filtered.any { it.dateKey == todayKey }) View.GONE else View.VISIBLE
+        if (items.isEmpty()) tvStatus.text = "No events in the next $daysAhead days"
+        else if (filtered.none { it.dateKey >= todayKey }) tvStatus.text = "No upcoming events; scroll up for history"
+        else if (tvStatus.visibility == View.VISIBLE) tvStatus.text = "No events today"
+        val adapter = object : ArrayAdapter<ListItem>(this, 0, items) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 return when (val item = items[position]) {
                     is ListItem.DateHeader -> {
@@ -613,7 +617,7 @@ class MainActivity : AppCompatActivity() {
             override fun isEnabled(position: Int) = items[position] is ListItem.Event
         }
 
-        var selectedPosition = -1
+        listView.adapter = adapter
         listView.setOnItemClickListener { _, _, position, _ ->
             val item = items[position]
             if (item is ListItem.Event) {
@@ -622,31 +626,23 @@ class MainActivity : AppCompatActivity() {
         }
         listView.setOnItemSelectedListener(object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>, view: View?, position: Int, id: Long) {
-                // Unhighlight previous
-                if (selectedPosition >= 0) {
-                    val prev = listView.getChildAt(selectedPosition - listView.firstVisiblePosition)
-                    prev?.setBackgroundColor(Color.TRANSPARENT)
-                }
-                // Highlight current
-                view?.setBackgroundColor(Color.parseColor("#2a4a7a"))
-                selectedPosition = position
+                lastSelectedEvent = (parent.getItemAtPosition(position) as? ListItem.Event)?.event
             }
 
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>) {
-                if (selectedPosition >= 0) {
-                    val prev = listView.getChildAt(selectedPosition - listView.firstVisiblePosition)
-                    prev?.setBackgroundColor(Color.TRANSPARENT)
-                    selectedPosition = -1
-                }
-            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>) = Unit
         })
 
-        // Set focus to first event item
+        val restoredPosition = if (previousEvent == null) -1 else items.indexOfFirst {
+            it is ListItem.Event && it.event.calendarId == previousEvent.calendarId &&
+                it.event.eventId == previousEvent.eventId && it.event.dateKey == previousEvent.dateKey
+        }
+        val position = if (restoredPosition >= 0) restoredPosition else initialEventPosition(items, todayKey)
         listView.post {
-            val firstEventPos = items.indexOfFirst { it is ListItem.Event }
-            if (firstEventPos >= 0) {
-                listView.setSelection(firstEventPos)
-                listView.requestFocus()
+            if (listView.adapter === adapter && position >= 0) {
+                val top = if (restoredPosition >= 0 && previousTop != null) previousTop
+                    else (32 * resources.displayMetrics.density).toInt()
+                listView.setSelectionFromTop(position, top)
+                if (!userNavigated) listView.requestFocus()
             }
         }
     }
@@ -661,25 +657,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-            if (listView.selectedItemPosition <= 0) {
-                tvNewEvent.requestFocus()
-                return true
-            }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode in listOf(
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER
+            )) {
+            userNavigated = true
         }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-            val pos = listView.selectedItemPosition
-            if (pos >= 0) {
-                val adapter = listView.adapter
-                val item = adapter.getItem(pos)
-                if (item is ListItem.Event) {
-                    showEventDetail(item.event)
-                    return true
-                }
-            }
-        }
-        return super.onKeyDown(keyCode, event)
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_DOWN) userNavigated = true
+        return super.dispatchTouchEvent(event)
     }
 
     private fun showEventDetail(event: CalendarEvent) {
@@ -722,16 +713,27 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton("Close") { d, _ -> d.dismiss() }
-            .show()
+            .create().showWithDpadFocusHighlight()
     }
 
     private fun todayDateStr(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
 
+    private fun refreshDisplayedDay() {
+        val today = todayDateStr()
+        if (today != displayedDay) {
+            displayedDay = today
+            userNavigated = false
+            lastSelectedEvent = null
+            updateTitle()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         if (!::prefs.isInitialized) return
+        refreshDisplayedDay()
         loadRemoteFeeds(refresh = false, fetchIfMissing = false)
         val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
         if (accessToken != null && allEvents.isNotEmpty()) {

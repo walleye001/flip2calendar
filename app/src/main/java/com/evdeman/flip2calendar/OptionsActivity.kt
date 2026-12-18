@@ -45,6 +45,7 @@ class OptionsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_options)
+        installDpadFocusHighlight()
 
         switchHolidays = findViewById(R.id.switchHolidays)
         switchHideFuture = findViewById(R.id.switchHideFuture)
@@ -98,6 +99,10 @@ class OptionsActivity : AppCompatActivity() {
     }
 
     private fun checkForUpdate() {
+        if (BuildConfig.FORK_RELEASE_TAG.contains("-beta")) {
+            tvUpdateStatus.text = "Beta build: check releases manually for updates"
+            return
+        }
         tvUpdateStatus.text = "Checking for updates..."
         scope.launch {
             try {
@@ -128,7 +133,7 @@ class OptionsActivity : AppCompatActivity() {
                     .setMessage("$tag is available. Download and open the Android installer?")
                     .setPositiveButton("Download") { _, _ -> downloadAndInstall(url) }
                     .setNegativeButton("Not now", null)
-                    .show()
+                    .create().showWithDpadFocusHighlight()
             } catch (e: Exception) {
                 tvUpdateStatus.text = "Update check failed: ${e.message}"
             }
@@ -170,7 +175,7 @@ class OptionsActivity : AppCompatActivity() {
                         android.net.Uri.parse("package:$packageName")))
                 }
                 .setNegativeButton("Cancel", null)
-                .show()
+                .create().showWithDpadFocusHighlight()
             return
         }
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)

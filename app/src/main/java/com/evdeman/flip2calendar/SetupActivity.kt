@@ -14,6 +14,7 @@ class SetupActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_setup)
+        installDpadFocusHighlight()
 
         val etClientId = findViewById<EditText>(R.id.etClientId)
         val etClientSecret = findViewById<EditText>(R.id.etClientSecret)

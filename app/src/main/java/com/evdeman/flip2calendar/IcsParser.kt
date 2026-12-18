@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit
 
 object IcsParser {
     private val basicDate = DateTimeFormatter.ofPattern("yyyyMMdd")
+    const val HISTORY_DAYS = 7L
 
     fun parse(ics: String, feedName: String, horizonDays: Int = 60): List<CalendarEvent> {
         val lines = unfold(ics)
@@ -53,7 +54,8 @@ object IcsParser {
         val horizon = today.plusDays(horizonDays.toLong())
 
         val rrule = prop("RRULE")?.value
-        var starts = if (rrule != null) expandRRule(start, rrule, today.minusDays(1), horizon) else listOf(start)
+        val historyStart = today.minusDays(HISTORY_DAYS)
+        var starts = if (rrule != null) expandRRule(start, rrule, historyStart.minusDays(1), horizon) else listOf(start)
         val rdates = props.filter { it.name.equals("RDATE", ignoreCase = true) }.flatMap { r ->
             r.value.split(',').mapNotNull { token ->
                 parseDateValue(Property(r.name, r.params, token))
@@ -80,7 +82,7 @@ object IcsParser {
             } else occurrence
             val localStart = occurrence.instant.atZone(ZoneId.systemDefault())
             val localEnd = occurrenceEnd.instant.atZone(ZoneId.systemDefault())
-            if (localStart.toLocalDate() > horizon || localStart.toLocalDate() < today.minusDays(1)) return@forEachIndexed
+            if (localStart.toLocalDate() > horizon || localStart.toLocalDate() < historyStart) return@forEachIndexed
             val dateKey = localStart.toLocalDate().toString()
             val startText = if (allDay) "All day" else DateTimeFormatter.ofPattern("h:mm a").format(localStart)
             val endText = if (allDay) "All day" else DateTimeFormatter.ofPattern("h:mm a").format(localEnd)

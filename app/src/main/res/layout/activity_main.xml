@@ -6,6 +6,23 @@
     android:orientation="vertical"
     android:background="#000000">
 
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#111111"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:text="Calendar"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end"
+        tools:ignore="HardcodedText" />
+
     <LinearLayout
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
@@ -17,50 +34,22 @@
         android:focusable="false">
 
         <TextView
-            android:id="@+id/tvTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Calendar"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end"
-            tools:ignore="HardcodedText" />
-
-        <TextView
             android:id="@+id/tvNewEvent"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/CalendarToolbarItem"
             android:text="+ New"
-            android:textColor="#4a9aff"
-            android:textSize="14sp"
-            android:paddingStart="6dp"
-            android:focusable="true"
-            android:clickable="true"
             android:nextFocusDown="@id/listView"/>
-        <TextView
-            android:id="@+id/tvOptions"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="⋮"
-            android:textColor="#AAAAAA"
-            android:textSize="20sp"
-            android:paddingStart="6dp"
-            android:focusable="true"
-            android:clickable="true" />
 
         <TextView
             android:id="@+id/tvFeeds"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/CalendarToolbarItem"
             android:text="Feeds"
-            android:textColor="#4a9aff"
-            android:textSize="14sp"
-            android:paddingStart="6dp"
-            android:focusable="true"
-            android:clickable="true" />
+            android:nextFocusDown="@id/listView" />
+
+        <TextView
+            android:id="@+id/tvOptions"
+            style="@style/CalendarToolbarItem"
+            android:text="Settings"
+            android:nextFocusDown="@id/listView" />
 
     </LinearLayout>
 

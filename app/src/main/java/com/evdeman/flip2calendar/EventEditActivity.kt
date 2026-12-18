@@ -120,6 +120,7 @@ class EventEditActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_event_edit)
+        installDpadFocusHighlight()
 
         etTitle = findViewById(R.id.etTitle)
         btnDate = findViewById(R.id.btnDate)
@@ -170,7 +171,7 @@ class EventEditActivity : AppCompatActivity() {
         val recurrenceAdapter = ArrayAdapter(this,
             R.layout.spinner_item,
             RECURRENCE_OPTIONS.map { it.first })
-        recurrenceAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        recurrenceAdapter.setDropDownViewResource(R.layout.spinner_item)
         spinnerRecurrence.adapter = recurrenceAdapter
 
         if (isNew) {
@@ -225,7 +226,7 @@ class EventEditActivity : AppCompatActivity() {
                 selectedDate.get(Calendar.YEAR),
                 selectedDate.get(Calendar.MONTH),
                 selectedDate.get(Calendar.DAY_OF_MONTH)
-            ).show()
+            ).showWithDpadFocusHighlight()
         }
 
         switchAllDay.setOnCheckedChangeListener { _, checked ->
@@ -245,7 +246,7 @@ class EventEditActivity : AppCompatActivity() {
                     updateTimeButtons()
                 },
                 startHour, startMinute, false
-            ).show()
+            ).showWithDpadFocusHighlight()
         }
 
         btnEndTime.setOnClickListener {
@@ -256,7 +257,7 @@ class EventEditActivity : AppCompatActivity() {
                     updateTimeButtons()
                 },
                 endHour, endMinute, false
-            ).show()
+            ).showWithDpadFocusHighlight()
         }
 
         btnSave.setOnClickListener { saveEvent() }
@@ -516,7 +517,7 @@ class EventEditActivity : AppCompatActivity() {
             }
             builder.setNegativeButton("Cancel") { d, _ -> d.dismiss() }
         }
-        builder.show()
+        builder.create().showWithDpadFocusHighlight()
     }
 
     private fun deleteEvent(allOccurrences: Boolean) {

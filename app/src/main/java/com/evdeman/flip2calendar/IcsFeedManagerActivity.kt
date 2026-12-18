@@ -22,6 +22,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ics_feeds)
+        installDpadFocusHighlight()
         repository = IcsFeedRepository(this)
         list = findViewById(R.id.lvFeeds)
         status = findViewById(R.id.tvFeedStatus)
@@ -146,7 +147,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 saveFeed(feed, label, normalized)
             }
         }
-        dialog.show()
+        dialog.showWithDpadFocusHighlight()
     }
 
     private fun saveFeed(old: IcsFeed?, label: String, url: String) {
