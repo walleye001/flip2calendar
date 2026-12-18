@@ -53,6 +53,8 @@ The app can send exported events and device calendars to a LocalSend receiver wi
 
 Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: check the receiver's name and IP before sending private information, especially on shared networks. The receiver certificate is pinned for the transfer, but initial discovery does not prove the device's identity. Local networks may block discovery or connections; manual IP entry can help when multicast is blocked. Canceled, rejected, or failed transfers keep local events. After a successful transfer the app offers, but never automatically performs, deletion; confirm the file is usable on the receiver first.
 
+The second beta replaces the first beta's LocalSend device identity to fix Android 11 TLS signing. A receiver may show flipcal2 as a new device and require you to accept it again.
+
 Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
 
 ## App updates

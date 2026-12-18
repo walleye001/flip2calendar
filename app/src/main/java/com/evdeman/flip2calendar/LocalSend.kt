@@ -29,20 +29,24 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.MulticastSocket
+import java.net.Socket
 import java.net.SocketTimeoutException
 import java.security.GeneralSecurityException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.Principal
+import java.security.PrivateKey
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.Date
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.KeyManager
-import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509TrustManager
 import javax.security.auth.x500.X500Principal
 import kotlin.coroutines.resume
@@ -96,15 +100,17 @@ internal data class LocalSendIdentity(val managers: Array<KeyManager>, val finge
 
 @Synchronized
 internal fun localSendIdentity(): LocalSendIdentity {
-    val alias = "flipcal2-localsend"
+    val alias = "flipcal2-localsend-v2"
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     if (!store.containsAlias(alias)) {
         val generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore")
         generator.initialize(
-            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY or KeyProperties.PURPOSE_DECRYPT)
                 .setKeySize(2048)
-                .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA512)
+                .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA512)
                 .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
+                // Android 11 Conscrypt performs TLS RSA signatures through this raw private-key operation.
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setCertificateSubject(X500Principal("CN=LocalSend User"))
                 .setCertificateSerialNumber(BigInteger.ONE)
                 .setCertificateNotBefore(Date(0))
@@ -116,9 +122,28 @@ internal fun localSendIdentity(): LocalSendIdentity {
     val certificate = store.getCertificate(alias) as X509Certificate
     certificate.checkValidity()
     certificate.verify(certificate.publicKey)
-    val manager = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
-    manager.init(store, null)
-    return LocalSendIdentity(manager.keyManagers, sha256(certificate.encoded))
+    val privateKey = store.getKey(alias, null) as? PrivateKey
+        ?: throw GeneralSecurityException("LocalSend private key is unavailable")
+    val manager = object : X509ExtendedKeyManager() {
+        private fun supports(keyType: String?) = keyType == "RSA" || keyType?.startsWith("RSA_") == true
+        override fun getClientAliases(keyType: String?, issuers: Array<out Principal>?): Array<String>? =
+            if (supports(keyType)) arrayOf(alias) else null
+        override fun chooseClientAlias(keyType: Array<out String>?, issuers: Array<out Principal>?, socket: Socket?): String? =
+            if (keyType?.any { supports(it) } == true) alias else null
+        override fun getServerAliases(keyType: String?, issuers: Array<out Principal>?): Array<String>? =
+            getClientAliases(keyType, issuers)
+        override fun chooseServerAlias(keyType: String?, issuers: Array<out Principal>?, socket: Socket?): String? =
+            if (supports(keyType)) alias else null
+        override fun chooseEngineClientAlias(keyType: Array<out String>?, issuers: Array<out Principal>?, engine: SSLEngine?): String? =
+            chooseClientAlias(keyType, issuers, null)
+        override fun chooseEngineServerAlias(keyType: String?, issuers: Array<out Principal>?, engine: SSLEngine?): String? =
+            chooseServerAlias(keyType, issuers, null)
+        override fun getCertificateChain(requestedAlias: String?): Array<X509Certificate>? =
+            if (requestedAlias == alias) arrayOf(certificate) else null
+        override fun getPrivateKey(requestedAlias: String?): PrivateKey? =
+            if (requestedAlias == alias) privateKey else null
+    }
+    return LocalSendIdentity(arrayOf(manager), sha256(certificate.encoded))
 }
 
 internal fun sha256(bytes: ByteArray): String =
