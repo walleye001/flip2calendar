@@ -11,6 +11,10 @@ import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -30,8 +34,11 @@ class EventEditActivity : AppCompatActivity() {
         const val EXTRA_IS_RECURRING = "is_recurring"
         const val EXTRA_LOCATION = "location"
         const val EXTRA_DESCRIPTION = "description"
+        const val EXTRA_TAG = "tag"
+        private const val CUSTOM_TAGS = "custom_tags"
 
         val REMINDER_OPTIONS = listOf(
+            Pair("10 minutes before", 10),
             Pair("15 minutes before", 15),
             Pair("30 minutes before", 30),
             Pair("1 hour before", 60),
@@ -57,7 +64,7 @@ class EventEditActivity : AppCompatActivity() {
         fun startForEdit(context: Context, eventId: String, calendarId: String,
                          title: String, date: String, startTime: String,
                          endTime: String, isAllDay: Boolean, isRecurring: Boolean,
-                         location: String = "", description: String = "") {
+                         location: String = "", description: String = "", tag: String = "") {
             val intent = Intent(context, EventEditActivity::class.java)
             intent.putExtra(EXTRA_IS_NEW, false)
             intent.putExtra(EXTRA_EVENT_ID, eventId)
@@ -70,6 +77,7 @@ class EventEditActivity : AppCompatActivity() {
             intent.putExtra(EXTRA_IS_RECURRING, isRecurring)
             intent.putExtra(EXTRA_LOCATION, location)
             intent.putExtra(EXTRA_DESCRIPTION, description)
+            intent.putExtra(EXTRA_TAG, tag)
             context.startActivity(intent)
         }
     }
@@ -97,6 +105,13 @@ class EventEditActivity : AppCompatActivity() {
     private lateinit var recurringBanner: View
     private lateinit var etLocation: EditText
     private lateinit var etDescription: EditText
+    private lateinit var spinnerTag: Spinner
+    private lateinit var etCustomTag: EditText
+    private lateinit var etCustomReminder: EditText
+    private var tagChoices = emptyList<String>()
+    private var remindersLoaded = false
+    private var initialReminderMinutes = emptyList<Int>()
+    private val preservedReminders = mutableListOf<JSONObject>()
 
     private var selectedDate = Calendar.getInstance()
     private var startHour = run {
@@ -118,6 +133,7 @@ class EventEditActivity : AppCompatActivity() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_event_edit)
         installDpadFocusHighlight()
@@ -145,6 +161,9 @@ class EventEditActivity : AppCompatActivity() {
         recurringBanner = findViewById(R.id.recurringBanner)
         etLocation = findViewById(R.id.etLocation)
         etDescription = findViewById(R.id.etDescription)
+        spinnerTag = findViewById(R.id.spinnerTag)
+        etCustomTag = findViewById(R.id.etCustomTag)
+        etCustomReminder = findViewById(R.id.etCustomReminder)
         etTitle.requestFocus()
 
         isNew = intent.getBooleanExtra(EXTRA_IS_NEW, true)
@@ -162,10 +181,9 @@ class EventEditActivity : AppCompatActivity() {
         spinnerReminder2.adapter = reminderAdapter()
         spinnerReminder3.adapter = reminderAdapter()
 
-        // Default: 15 min, 1 hour, 1 day
-        spinnerReminder1.setSelection(0) // 15 min
-        spinnerReminder2.setSelection(2) // 1 hour
-        spinnerReminder3.setSelection(4) // 1 day
+        spinnerReminder1.setSelection(0)
+        spinnerReminder2.setSelection(3)
+        spinnerReminder3.setSelection(5)
 
         // Setup recurrence spinner
         val recurrenceAdapter = ArrayAdapter(this,
@@ -176,9 +194,10 @@ class EventEditActivity : AppCompatActivity() {
 
         if (isNew) {
             cbReminder1.isChecked = true
-            cbReminder2.isChecked = true
+            cbReminder2.isChecked = false
             cbReminder3.isChecked = false
         }
+        setupTags(intent.getStringExtra(EXTRA_TAG) ?: "")
 
         // Show delete and applyToAll for edits
         if (!isNew) {
@@ -194,10 +213,12 @@ class EventEditActivity : AppCompatActivity() {
             if (isRecurring) {
                 findViewById<View>(R.id.recurringBanner).visibility = View.VISIBLE
             }
+
             val startTimeStr = intent.getStringExtra(EXTRA_START_TIME) ?: "9:00 AM"
             val endTimeStr = intent.getStringExtra(EXTRA_END_TIME) ?: "10:00 AM"
             parseTimeInto(startTimeStr, true)
             parseTimeInto(endTimeStr, false)
+            setReminderInputsEnabled(false)
             loadEventReminders(eventId, calendarId)
             // Hide recurrence option when editing - it only applies to new events
             findViewById<TextView>(R.id.labelRepeat).visibility = View.GONE
@@ -265,6 +286,39 @@ class EventEditActivity : AppCompatActivity() {
         btnDelete.setOnClickListener { confirmDelete() }
 
         loadCalendars()
+    }
+
+    private fun setupTags(current: String) {
+        val saved = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+            .getStringSet(CUSTOM_TAGS, emptySet())?.sorted() ?: emptyList()
+        tagChoices = listOf("None", "Home", "Work") +
+            saved.filter { it != "Home" && it != "Work" && it != "None" } + "Add tag..."
+        spinnerTag.adapter = ArrayAdapter(this, R.layout.spinner_item, tagChoices).apply {
+            setDropDownViewResource(R.layout.spinner_item)
+        }
+        spinnerTag.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>, view: View?, position: Int, id: Long) {
+                etCustomTag.visibility = if (position == tagChoices.lastIndex) View.VISIBLE else View.GONE
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>) = Unit
+        }
+        val index = tagChoices.indexOf(current)
+        if (current.isNotEmpty() && index < 0) {
+            etCustomTag.setText(current)
+            spinnerTag.setSelection(tagChoices.lastIndex)
+        } else spinnerTag.setSelection(if (current.isEmpty()) 0 else index)
+    }
+
+    private fun selectedReminderMinutes(): List<Int> {
+        val values = listOf(
+            cbReminder1 to spinnerReminder1,
+            cbReminder2 to spinnerReminder2,
+            cbReminder3 to spinnerReminder3
+        ).mapNotNull { (checkbox, spinner) ->
+            if (checkbox.isChecked) REMINDER_OPTIONS[spinner.selectedItemPosition].second else null
+        }.toMutableList()
+        etCustomReminder.text.toString().toIntOrNull()?.let(values::add)
+        return values.sorted()
     }
 
     private fun parseTimeInto(timeStr: String, isStart: Boolean) {
@@ -353,18 +407,10 @@ class EventEditActivity : AppCompatActivity() {
 
     private fun buildReminders(): JSONArray {
         val overrides = JSONArray()
-        listOf(
-            Pair(cbReminder1, spinnerReminder1),
-            Pair(cbReminder2, spinnerReminder2),
-            Pair(cbReminder3, spinnerReminder3)
-        ).forEach { (cb, spinner) ->
-            if (cb.isChecked) {
-                val minutes = REMINDER_OPTIONS[spinner.selectedItemPosition].second
-                overrides.put(JSONObject()
-                    .put("method", "popup")
-                    .put("minutes", minutes))
-            }
+        selectedReminderMinutes().distinct().forEach { minutes ->
+            overrides.put(JSONObject().put("method", "popup").put("minutes", minutes))
         }
+        preservedReminders.forEach(overrides::put)
         return overrides
     }
 
@@ -373,6 +419,31 @@ class EventEditActivity : AppCompatActivity() {
         if (titleText.isEmpty()) {
             Toast.makeText(this, "Please enter a title", Toast.LENGTH_SHORT).show()
             etTitle.requestFocus()
+            return
+        }
+        val customMinutes = etCustomReminder.text.toString()
+        if (customMinutes.isNotEmpty() && (customMinutes.toIntOrNull() == null ||
+                customMinutes.toInt() !in 0..40320)) {
+            etCustomReminder.error = "Enter 0–40320 minutes"
+            etCustomReminder.requestFocus()
+            return
+        }
+        val selectedTag = when (spinnerTag.selectedItemPosition) {
+            0 -> ""
+            tagChoices.lastIndex -> etCustomTag.text.toString().trim()
+            else -> tagChoices[spinnerTag.selectedItemPosition]
+        }
+        if (spinnerTag.selectedItemPosition == tagChoices.lastIndex &&
+            (selectedTag.isEmpty() || selectedTag == "None" || selectedTag == "Add tag...")) {
+            etCustomTag.error = "Enter a tag name"
+            etCustomTag.requestFocus()
+            return
+        }
+        val selectedMinutes = selectedReminderMinutes()
+        val updateReminders = isNew || (remindersLoaded && selectedMinutes != initialReminderMinutes)
+        val reminderOverrides = if (updateReminders) buildReminders() else null
+        if (reminderOverrides != null && reminderOverrides.length() > 5) {
+            Toast.makeText(this, "Google Calendar allows at most 5 reminders", Toast.LENGTH_LONG).show()
             return
         }
 
@@ -398,19 +469,19 @@ class EventEditActivity : AppCompatActivity() {
                     val eventJson = JSONObject()
                     eventJson.put("summary", titleText)
                     val locationText = etLocation.text.toString().trim()
-                    if (locationText.isNotEmpty()) {
-                        eventJson.put("location", locationText)
-                    }
+                    eventJson.put("location", locationText)
                     val descriptionText = etDescription.text.toString().trim()
-                    if (descriptionText.isNotEmpty()) {
-                        eventJson.put("description", descriptionText)
+                    eventJson.put("description", descriptionText)
+                    if (selectedTag.isNotEmpty() || !isNew) {
+                        eventJson.put("extendedProperties", JSONObject().put("private",
+                            JSONObject().put("flip2calendar_tag", if (selectedTag.isEmpty()) JSONObject.NULL else selectedTag)))
                     }
 
-                    // Reminders
-                    val reminders = JSONObject()
-                    reminders.put("useDefault", false)
-                    reminders.put("overrides", buildReminders())
-                    eventJson.put("reminders", reminders)
+                    if (reminderOverrides != null) {
+                        eventJson.put("reminders", JSONObject()
+                            .put("useDefault", false)
+                            .put("overrides", reminderOverrides))
+                    }
 
                     // Recurrence
                     val recurrenceIdx = spinnerRecurrence.selectedItemPosition
@@ -421,7 +492,7 @@ class EventEditActivity : AppCompatActivity() {
 
                     if (isAllDay) {
                         eventJson.put("start", JSONObject().put("date", dateStr))
-                        eventJson.put("end", JSONObject().put("date", dateStr))
+                        eventJson.put("end", JSONObject().put("date", java.time.LocalDate.parse(dateStr).plusDays(1).toString()))
                     } else {
                         val tz = TimeZone.getDefault().id
                         val dtSdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
@@ -460,19 +531,19 @@ class EventEditActivity : AppCompatActivity() {
                         else -> "https://www.googleapis.com/calendar/v3/calendars/$encodedCalId/events/$masterEventId"
                     }
 
-                    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                        requestMethod = if (isNew) "POST" else "PUT"
-                        doOutput = true
-                        setRequestProperty("Authorization", "Bearer $accessToken")
-                        setRequestProperty("Content-Type", "application/json")
+                    val body = eventJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+                    val request = Request.Builder().url(urlStr)
+                        .header("Authorization", "Bearer $accessToken")
+                        .method(if (isNew) "POST" else "PATCH", body).build()
+                    OkHttpClient().newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            throw Exception("HTTP ${response.code}: ${response.body?.string()}")
+                        }
                     }
-
-                    conn.outputStream.write(eventJson.toString().toByteArray())
-                    val responseCode = conn.responseCode
-                    if (responseCode !in 200..299) {
-                        val error = conn.errorStream?.bufferedReader()?.readText() ?: "Unknown error"
-                        throw Exception("HTTP $responseCode: $error")
-                    }
+                }
+                if (selectedTag.isNotEmpty() && selectedTag !in listOf("Home", "Work")) {
+                    val saved = prefs.getStringSet(CUSTOM_TAGS, emptySet())?.toSet() ?: emptySet()
+                    prefs.edit().putStringSet(CUSTOM_TAGS, saved + selectedTag).apply()
                 }
                 Toast.makeText(this@EventEditActivity,
                     if (isNew) "Event created!" else "Event updated!",
@@ -577,15 +648,7 @@ class EventEditActivity : AppCompatActivity() {
                     conn.setRequestProperty("Authorization", "Bearer $accessToken")
                     val response = conn.inputStream.bufferedReader().readText()
                     val json = JSONObject(response)
-                    val remindersObj = json.optJSONObject("reminders")
-                    val overrides = remindersObj?.optJSONArray("overrides")
-                    val minutes = mutableListOf<Int>()
-                    if (overrides != null) {
-                        for (i in 0 until overrides.length()) {
-                            minutes.add(overrides.getJSONObject(i).getInt("minutes"))
-                        }
-                    }
-                    minutes
+                    json.optJSONObject("reminders")?.optJSONArray("overrides") ?: JSONArray()
                 }
 
                 // Uncheck all first
@@ -599,17 +662,33 @@ class EventEditActivity : AppCompatActivity() {
                     Pair(cbReminder2, spinnerReminder2),
                     Pair(cbReminder3, spinnerReminder3)
                 )
-                reminders.take(3).forEachIndexed { index, minutes ->
-                    val cb = checkboxes[index].first
-                    val spinner = checkboxes[index].second
-                    cb.isChecked = true
+                var presetSlot = 0
+                for (index in 0 until reminders.length()) {
+                    val reminder = reminders.getJSONObject(index)
+                    val minutes = reminder.getInt("minutes")
                     val optionIdx = REMINDER_OPTIONS.indexOfFirst { it.second == minutes }
-                    if (optionIdx >= 0) spinner.setSelection(optionIdx)
+                    if (reminder.optString("method") == "popup" && optionIdx >= 0 && presetSlot < checkboxes.size) {
+                        val (cb, spinner) = checkboxes[presetSlot++]
+                        cb.isChecked = true
+                        spinner.setSelection(optionIdx)
+                    } else if (reminder.optString("method") == "popup" && etCustomReminder.text.isEmpty()) {
+                        etCustomReminder.setText(minutes.toString())
+                    } else {
+                        preservedReminders.add(reminder)
+                    }
                 }
+                initialReminderMinutes = selectedReminderMinutes()
+                remindersLoaded = true
+                setReminderInputsEnabled(true)
             } catch (e: Exception) {
-                // Leave defaults if fetch fails
+                Toast.makeText(this@EventEditActivity, "Could not load reminders; existing reminders will be kept", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    private fun setReminderInputsEnabled(enabled: Boolean) {
+        listOf(cbReminder1, cbReminder2, cbReminder3, spinnerReminder1, spinnerReminder2,
+            spinnerReminder3, etCustomReminder).forEach { it.isEnabled = enabled }
     }
 
     override fun onDestroy() {

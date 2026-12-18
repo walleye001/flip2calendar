@@ -8,7 +8,14 @@ object IcsParser {
     private val basicDate = DateTimeFormatter.ofPattern("yyyyMMdd")
     const val HISTORY_DAYS = 7L
 
-    fun parse(ics: String, feedName: String, horizonDays: Int = 60): List<CalendarEvent> {
+    fun parse(
+        ics: String,
+        feedName: String,
+        horizonDays: Int = 60,
+        historyDays: Int = HISTORY_DAYS.toInt(),
+        rangeStart: LocalDate = LocalDate.now().minusDays(historyDays.toLong()),
+        rangeEnd: LocalDate = LocalDate.now().plusDays(horizonDays.toLong())
+    ): List<CalendarEvent> {
         val lines = unfold(ics)
         val events = mutableListOf<CalendarEvent>()
         var inEvent = false
@@ -18,7 +25,7 @@ object IcsParser {
                 inEvent = true
                 eventLines.clear()
             } else if (line.equals("END:VEVENT", ignoreCase = true) && inEvent) {
-                parseEvent(eventLines, feedName, horizonDays)?.let(events::addAll)
+                parseEvent(eventLines, feedName, rangeStart, rangeEnd)?.let(events::addAll)
                 inEvent = false
             } else if (inEvent) eventLines.add(line)
         }
@@ -36,8 +43,22 @@ object IcsParser {
         return unfolded
     }
 
-    private fun parseEvent(lines: List<String>, feedName: String, horizonDays: Int): List<CalendarEvent>? {
-        val props = lines.mapNotNull(::parseProperty)
+    private fun parseEvent(lines: List<String>, feedName: String, rangeStart: LocalDate, rangeEnd: LocalDate): List<CalendarEvent>? {
+        val eventLines = mutableListOf<String>()
+        val alarmBlocks = mutableListOf<List<String>>()
+        var alarm: MutableList<String>? = null
+        for (line in lines) {
+            when {
+                line.equals("BEGIN:VALARM", ignoreCase = true) -> alarm = mutableListOf()
+                line.equals("END:VALARM", ignoreCase = true) -> {
+                    alarm?.let { alarmBlocks.add(it) }
+                    alarm = null
+                }
+                alarm != null -> alarm.add(line)
+                else -> eventLines.add(line)
+            }
+        }
+        val props = eventLines.mapNotNull(::parseProperty)
         fun prop(name: String) = props.firstOrNull { it.name.equals(name, ignoreCase = true) }
         val uid = prop("UID")?.value ?: "ics-${lines.hashCode()}"
         if (prop("STATUS")?.value.equals("CANCELLED", ignoreCase = true)) return emptyList()
@@ -50,12 +71,8 @@ object IcsParser {
         val end = dtEnd?.let(::parseDateValue)
         val allDay = dtStart.params["VALUE"].equals("DATE", ignoreCase = true) ||
             (!dtStart.value.contains("T") && dtStart.value.length == 8)
-        val today = LocalDate.now()
-        val horizon = today.plusDays(horizonDays.toLong())
-
         val rrule = prop("RRULE")?.value
-        val historyStart = today.minusDays(HISTORY_DAYS)
-        var starts = if (rrule != null) expandRRule(start, rrule, historyStart.minusDays(1), horizon) else listOf(start)
+        var starts = if (rrule != null) expandRRule(start, rrule, rangeStart.minusDays(1), rangeEnd.plusDays(1)) else listOf(start)
         val rdates = props.filter { it.name.equals("RDATE", ignoreCase = true) }.flatMap { r ->
             r.value.split(',').mapNotNull { token ->
                 parseDateValue(Property(r.name, r.params, token))
@@ -75,17 +92,20 @@ object IcsParser {
             }
         }
         val result = mutableListOf<CalendarEvent>()
-        starts.forEachIndexed { index, occurrence ->
+        starts.forEach { occurrence ->
             val occurrenceEnd = if (end != null) {
                 val duration = ChronoUnit.MILLIS.between(start.instant, end.instant)
                 ParsedDate(occurrence.instant.plusMillis(duration), occurrence.zone)
             } else occurrence
             val localStart = occurrence.instant.atZone(ZoneId.systemDefault())
             val localEnd = occurrenceEnd.instant.atZone(ZoneId.systemDefault())
-            if (localStart.toLocalDate() > horizon || localStart.toLocalDate() < historyStart) return@forEachIndexed
+            if (localStart.toLocalDate() > rangeEnd || localStart.toLocalDate() < rangeStart) return@forEach
             val dateKey = localStart.toLocalDate().toString()
             val startText = if (allDay) "All day" else DateTimeFormatter.ofPattern("h:mm a").format(localStart)
             val endText = if (allDay) "All day" else DateTimeFormatter.ofPattern("h:mm a").format(localEnd)
+            val parsedAlarms = alarmBlocks.map { block ->
+                alarmTimes(block, occurrence.instant, occurrenceEnd.instant)
+            }
             result += CalendarEvent(
                 title = summary,
                 startTime = startText,
@@ -95,17 +115,60 @@ object IcsParser {
                 calendarColor = 0xff3f51b5.toInt(),
                 isHoliday = false,
                 dateKey = dateKey,
-                eventId = "$uid-$index",
+                eventId = "$uid-${occurrence.instant}",
                 calendarId = "feed:$feedName",
                 isRecurring = rrule != null,
                 location = location,
                 description = description,
-                isReadOnly = true
+                isReadOnly = true,
+                startMillis = occurrence.instant.toEpochMilli(),
+                reminderMillis = if (alarmBlocks.isEmpty()) null else parsedAlarms.filterNotNull().flatten(),
+                unsupportedAlarm = parsedAlarms.any { it == null },
+                seriesId = uid
             )
         }
+
         return result
     }
 
+    private fun alarmTimes(lines: List<String>, start: Instant, end: Instant): List<Long>? {
+            val props = lines.mapNotNull(::parseProperty)
+            val trigger = props.firstOrNull { it.name == "TRIGGER" } ?: return null
+            val first = if (trigger.params["VALUE"].equals("DATE-TIME", ignoreCase = true)) {
+                parseDateValue(trigger)?.instant ?: return null
+            } else {
+                val duration = parseAlarmDuration(trigger.value) ?: return null
+                val related = trigger.params["RELATED"]?.uppercase()
+                if (related != null && related != "START" && related != "END") return null
+                val base = if (trigger.params["RELATED"].equals("END", ignoreCase = true)) end else start
+                base.plus(duration)
+            }
+            val repeatValue = props.firstOrNull { it.name == "REPEAT" }?.value
+            val repeat = if (repeatValue == null) 0 else repeatValue.toIntOrNull() ?: return null
+            if (repeat !in 0..100) return null
+            val interval = if (repeat > 0) {
+                props.firstOrNull { it.name == "DURATION" }?.value?.let(::parseAlarmDuration) ?: return null
+            } else Duration.ZERO
+            if (repeat > 0 && (interval.isNegative || interval.isZero)) return null
+            return (0..repeat).map { first.plus(interval.multipliedBy(it.toLong())).toEpochMilli() }
+        }
+
+    private fun parseAlarmDuration(value: String): Duration? {
+            val weeks = Regex("^([+-]?)P(\\d+)W$", RegexOption.IGNORE_CASE).matchEntire(value)
+            if (weeks != null) {
+                val count = weeks.groupValues[2].toLongOrNull() ?: return null
+                return try {
+                    Duration.ofDays(Math.multiplyExact(count, if (weeks.groupValues[1] == "-") -7 else 7))
+                } catch (_: ArithmeticException) {
+                    null
+                }
+            }
+            return try {
+                Duration.parse(value.uppercase())
+            } catch (_: java.time.format.DateTimeParseException) {
+                null
+            }
+        }
     private data class Property(val name: String, val params: Map<String, String>, val value: String)
     private data class ParsedDate(val instant: Instant, val zone: ZoneId)
 

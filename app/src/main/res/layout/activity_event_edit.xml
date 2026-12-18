@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111111">
+    android:background="?attr/calendarSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -30,6 +30,29 @@
             android:inputType="text"
             android:imeOptions="actionNext"
             android:padding="8dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Tag"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginTop="12dp" />
+        <Spinner
+            android:id="@+id/spinnerTag"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+        <EditText
+            android:id="@+id/etCustomTag"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="New tag name"
+            android:inputType="text"
+            android:maxLength="64"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#AAAAAA"
+            android:visibility="gone" />
 
         <TextView
             android:layout_width="match_parent"
@@ -279,6 +302,16 @@
                 android:backgroundTint="#FFFFFF"
                 android:layout_marginStart="8dp"/>
         </LinearLayout>
+
+        <EditText
+        android:id="@+id/etCustomReminder"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Additional minutes before (optional)"
+        android:inputType="number"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#AAAAAA"
+        android:textSize="16sp" />
 
         <!-- RECURRENCE -->
         <TextView

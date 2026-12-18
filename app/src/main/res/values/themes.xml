@@ -2,11 +2,22 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.Flip2Calendar" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:dropDownListViewStyle">@style/CalendarDropDownList</item>
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="calendarSurface">#111111</item>
+        <item name="calendarToolbarSurface">#292929</item>
+        <item name="calendarListSelector">@drawable/list_item_selector</item>
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
 
     <style name="Theme.Flip2Calendar" parent="Base.Theme.Flip2Calendar" />
+
+    <style name="Theme.Flip2Calendar.HighContrast" parent="Theme.Flip2Calendar">
+        <item name="calendarSurface">#000000</item>
+        <item name="calendarToolbarSurface">#004400</item>
+        <item name="calendarListSelector">@drawable/list_item_selector_high_contrast</item>
+        <item name="colorAccent">#FFFF00</item>
+    </style>
 
     <style name="CalendarDropDownList" parent="@android:style/Widget.ListView.DropDown">
         <item name="android:listSelector">@drawable/dropdown_item_selector</item>
@@ -18,7 +29,7 @@
         <item name="android:layout_height">36dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_margin">2dp</item>
-        <item name="android:background">#292929</item>
+        <item name="android:background">?attr/calendarToolbarSurface</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">#FFFFFF</item>
         <item name="android:textSize">14sp</item>

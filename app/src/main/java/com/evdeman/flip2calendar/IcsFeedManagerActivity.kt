@@ -20,6 +20,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ics_feeds)
         installDpadFocusHighlight()

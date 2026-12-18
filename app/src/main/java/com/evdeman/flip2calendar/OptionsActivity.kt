@@ -4,8 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
@@ -41,8 +45,10 @@ class OptionsActivity : AppCompatActivity() {
         .build()
 
     private var daysAhead = DEFAULT_DAYS_AHEAD
+    private val feedAlertChanges = mutableMapOf<String, Boolean>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_options)
         installDpadFocusHighlight()
@@ -61,6 +67,17 @@ class OptionsActivity : AppCompatActivity() {
             SetupActivity.start(this)
         }
         btnCheckUpdates.setOnClickListener { checkForUpdate() }
+        val history = findViewById<EditText>(R.id.etHistoryDays)
+        val sync = findViewById<Spinner>(R.id.spinnerSync)
+        val theme = findViewById<Spinner>(R.id.spinnerTheme)
+        fun setChoices(spinner: Spinner, values: List<String>) {
+            spinner.adapter = ArrayAdapter(this, R.layout.spinner_item, values).apply {
+                setDropDownViewResource(R.layout.spinner_item)
+            }
+        }
+        setChoices(sync, listOf("Off", "15 minutes", "1 hour", "6 hours", "12 hours", "24 hours"))
+        setChoices(theme, listOf("Dark", "High contrast"))
+        findViewById<Button>(R.id.btnFeedAlerts).setOnClickListener { chooseFeedAlerts() }
 
         // Load current settings
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
@@ -68,6 +85,13 @@ class OptionsActivity : AppCompatActivity() {
         switchHideFuture.isChecked = prefs.getBoolean(KEY_HIDE_FUTURE, false)
         daysAhead = prefs.getInt(KEY_DAYS_AHEAD, DEFAULT_DAYS_AHEAD)
         tvDaysCount.text = daysAhead.toString()
+        history.setText(CalendarSettings.historyDays(this).toString())
+        val syncIndex = CalendarSettings.syncIntervals.indexOf(CalendarSettings.syncMinutes(this))
+        if (syncIndex < 0) {
+            Toast.makeText(this, "Invalid saved sync interval; select a new one", Toast.LENGTH_LONG).show()
+        } else sync.setSelection(syncIndex)
+        val wasHighContrast = prefs.getBoolean(CalendarSettings.KEY_HIGH_CONTRAST, false)
+        theme.setSelection(if (wasHighContrast) 1 else 0)
 
         btnDaysDown.setOnClickListener {
             if (daysAhead > 1) {
@@ -84,12 +108,29 @@ class OptionsActivity : AppCompatActivity() {
         }
 
         btnSave.setOnClickListener {
+            val historyDays = history.text.toString().toIntOrNull()
+            if (historyDays == null || historyDays !in 0..CalendarSettings.MAX_HISTORY_DAYS) {
+                history.error = "Enter 0–${CalendarSettings.MAX_HISTORY_DAYS}"
+                history.requestFocus()
+                return@setOnClickListener
+            }
+            val highContrast = theme.selectedItemPosition == 1
             prefs.edit()
                 .putBoolean(KEY_SHOW_HOLIDAYS, switchHolidays.isChecked)
                 .putBoolean(KEY_HIDE_FUTURE, switchHideFuture.isChecked)
                 .putInt(KEY_DAYS_AHEAD, daysAhead)
+                .putInt(CalendarSettings.KEY_HISTORY_DAYS, historyDays)
+                .putInt(CalendarSettings.KEY_SYNC_MINUTES, CalendarSettings.syncIntervals[sync.selectedItemPosition])
+                .putBoolean(CalendarSettings.KEY_HIGH_CONTRAST, highContrast)
                 .apply()
-            setResult(RESULT_OK)
+            val repository = IcsFeedRepository(this)
+            if (feedAlertChanges.isNotEmpty()) {
+                repository.save(repository.feeds().map { feed ->
+                    feedAlertChanges[feed.id]?.let { feed.copy(alertsEnabled = it) } ?: feed
+                })
+            }
+            IcsFeedRefreshService.updateSchedule(this)
+            setResult(RESULT_OK, Intent().putExtra(CalendarSettings.KEY_HIGH_CONTRAST, highContrast != wasHighContrast))
             finish()
         }
 
@@ -97,6 +138,25 @@ class OptionsActivity : AppCompatActivity() {
             finish()
         }
     }
+
+    private fun chooseFeedAlerts() {
+            val feeds = IcsFeedRepository(this).feeds()
+            if (feeds.isEmpty()) {
+                Toast.makeText(this, "Add a feed first", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val checked = BooleanArray(feeds.size) { feedAlertChanges[feeds[it].id] ?: feeds[it].alertsEnabled }
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Feed alerts")
+                .setMultiChoiceItems(feeds.map { it.name }.toTypedArray(), checked) { _, which, enabled ->
+                    checked[which] = enabled
+                }
+                .setPositiveButton("Done") { _, _ ->
+                    feeds.forEachIndexed { index, feed -> feedAlertChanges[feed.id] = checked[index] }
+                }
+                .setNegativeButton("Cancel", null)
+                .create().showWithDpadFocusHighlight()
+        }
 
     private fun checkForUpdate() {
         if (BuildConfig.FORK_RELEASE_TAG.contains("-beta")) {

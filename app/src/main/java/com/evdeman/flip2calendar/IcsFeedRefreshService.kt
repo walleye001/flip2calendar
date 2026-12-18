@@ -32,12 +32,17 @@ class IcsFeedRefreshService : JobService() {
 
         fun updateSchedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            if (IcsFeedRepository(context).feeds().none { it.enabled }) {
+            val minutes = CalendarSettings.syncMinutes(context)
+            if (minutes !in CalendarSettings.syncIntervals) {
+                Log.e(TAG, "Invalid feed refresh interval: $minutes")
+                return
+            }
+            if (minutes == 0 || IcsFeedRepository(context).feeds().none { it.enabled }) {
                 scheduler.cancel(JOB_ID)
-            } else if (scheduler.getPendingJob(JOB_ID) == null) {
+            } else if (scheduler.getPendingJob(JOB_ID)?.intervalMillis != TimeUnit.MINUTES.toMillis(minutes.toLong())) {
                 val job = JobInfo.Builder(JOB_ID, ComponentName(context, IcsFeedRefreshService::class.java))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPeriodic(TimeUnit.HOURS.toMillis(1))
+                    .setPeriodic(TimeUnit.MINUTES.toMillis(minutes.toLong()))
                     .setPersisted(true)
                     .build()
                 if (scheduler.schedule(job) != JobScheduler.RESULT_SUCCESS) {
@@ -60,7 +65,10 @@ class IcsFeedRefreshService : JobService() {
         run.thread = Thread {
             try {
                 val repository = IcsFeedRepository(applicationContext)
-                refreshEnabledFeeds(repository.feeds(), { repository.refresh(it) }) { feed, error ->
+                refreshEnabledFeeds(repository.feeds(), {
+                    repository.refresh(it)
+                    IcsFeedReminderScheduler.rescheduleFeed(applicationContext, it.id)
+                }) { feed, error ->
                     Log.w(TAG, "Feed ${feed.id} refresh failed", error)
                 }
             } catch (e: InterruptedException) {

@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Flip2Calendar" parent="Base.Theme.Flip2Calendar">
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

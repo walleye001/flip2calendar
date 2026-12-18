@@ -2,171 +2,81 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111111">
+    android:background="?attr/calendarSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="12dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Options"
-            android:textColor="#FFFFFF"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="24dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Settings" android:textColor="#FFFFFF" android:textSize="20sp"
+            android:textStyle="bold" android:layout_marginBottom="8dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Tip: press # for the top menu" android:textColor="#CCCCCC"
+            android:textSize="13sp" android:layout_marginBottom="8dp" />
 
-        <!-- HOLIDAYS -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="16dp">
+        <Switch android:id="@+id/switchHolidays"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Show holidays" android:textColor="#FFFFFF" android:textSize="16sp"
+            android:thumbTint="@color/switch_thumb" android:trackTint="@color/switch_track" />
+        <Switch android:id="@+id/switchHideFuture"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Hide future events" android:textColor="#FFFFFF" android:textSize="16sp"
+            android:thumbTint="@color/switch_thumb" android:trackTint="@color/switch_track" />
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Show Holidays"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"/>
-
-            <Switch
-                android:id="@+id/switchHolidays"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:thumbTint="@color/switch_thumb"
-                android:trackTint="@color/switch_track"/>
-
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Days ahead" android:textColor="#FFFFFF" android:textSize="16sp"
+            android:layout_marginTop="8dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <Button android:id="@+id/btnDaysDown" android:layout_width="48dp"
+                android:layout_height="44dp" android:text="−" android:padding="0dp" />
+            <TextView android:id="@+id/tvDaysCount" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="7" android:textColor="#FFFFFF" android:gravity="center" android:textSize="18sp" />
+            <Button android:id="@+id/btnDaysUp" android:layout_width="48dp"
+                android:layout_height="44dp" android:text="+" android:padding="0dp" />
         </LinearLayout>
 
-        <!-- HIDE FUTURE EVENTS -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="16dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Days of history (0–365)" android:textColor="#FFFFFF" android:textSize="16sp" />
+        <EditText android:id="@+id/etHistoryDays" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:inputType="number"
+            android:singleLine="true" android:textColor="#FFFFFF" android:textSize="16sp" />
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Hide Future Events"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Feed auto-sync" android:textColor="#FFFFFF" android:textSize="16sp"
+            android:layout_marginTop="8dp" />
+        <Spinner android:id="@+id/spinnerSync" android:layout_width="match_parent"
+            android:layout_height="48dp" />
 
-            <Switch
-                android:id="@+id/switchHideFuture"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:thumbTint="@color/switch_thumb"
-                android:trackTint="@color/switch_track"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp"
+            android:layout_marginTop="8dp" />
+        <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent"
+            android:layout_height="48dp" />
 
+        <Button android:id="@+id/btnFeedAlerts" android:layout_width="match_parent"
+            android:layout_height="44dp" android:text="Feed alerts" android:textSize="14sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/btnConfigureGoogle" android:layout_width="0dp"
+                android:layout_height="44dp" android:layout_weight="1" android:text="Google"
+                android:textSize="14sp" />
+            <Button android:id="@+id/btnCheckUpdates" android:layout_width="0dp"
+                android:layout_height="44dp" android:layout_weight="1" android:text="Updates"
+                android:textSize="14sp" />
         </LinearLayout>
-
-        <!-- DAYS TO SHOW -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Days to show ahead"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:layout_marginBottom="8dp"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="24dp">
-
-            <Button
-                android:id="@+id/btnDaysDown"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:text="−"
-                android:textSize="20sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#333333"
-                android:padding="0dp"/>
-
-            <TextView
-                android:id="@+id/tvDaysCount"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="7"
-                android:textColor="#FFFFFF"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:gravity="center"/>
-
-            <Button
-                android:id="@+id/btnDaysUp"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:text="+"
-                android:textSize="20sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#333333"
-                android:padding="0dp"/>
-
+        <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="14sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/btnSaveOptions" android:layout_width="0dp"
+                android:layout_height="48dp" android:layout_weight="1" android:text="Save" />
+            <Button android:id="@+id/btnCancelOptions" android:layout_width="0dp"
+                android:layout_height="48dp" android:layout_weight="1" android:text="Cancel" />
         </LinearLayout>
-
-        <Button
-            android:id="@+id/btnConfigureGoogle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Configure Google Calendar"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:backgroundTint="#2a4a7a"
-            android:layout_marginBottom="8dp"/>
-
-        <TextView
-            android:id="@+id/tvUpdateStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textColor="#CCCCCC"
-            android:textSize="14sp"
-            android:layout_marginTop="8dp"/>
-
-        <Button
-            android:id="@+id/btnCheckUpdates"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Check for Updated APK"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:backgroundTint="#333333"
-            android:layout_marginBottom="8dp"/>
-
-        <!-- SAVE BUTTON -->
-        <Button
-            android:id="@+id/btnSaveOptions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Save"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:backgroundTint="#2a4a7a"/>
-
-        <Button
-            android:id="@+id/btnCancelOptions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Cancel"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:backgroundTint="#444444"
-            android:layout_marginTop="8dp"/>
-
     </LinearLayout>
-
 </ScrollView>

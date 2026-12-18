@@ -12,6 +12,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ListView
+import android.widget.GridView
+import android.widget.LinearLayout
+import android.widget.BaseAdapter
+import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +25,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.time.ZonedDateTime
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.DayOfWeek
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.WeekFields
 import java.util.*
 
 // --- HTTP helpers -----------------------------------------------------
@@ -81,7 +91,12 @@ data class CalendarEvent(
     val isRecurring: Boolean = false,
     val location: String = "",
     val description: String = "",
-    val isReadOnly: Boolean = false
+    val isReadOnly: Boolean = false,
+    val startMillis: Long? = null,
+    val reminderMillis: List<Long>? = null,
+    val unsupportedAlarm: Boolean = false,
+    val seriesId: String = "",
+    val tag: String = ""
 )
 
 sealed class ListItem {
@@ -94,8 +109,14 @@ internal fun initialEventPosition(items: List<ListItem>, today: String): Int {
     return if (upcoming >= 0) upcoming else items.indexOfLast { it is ListItem.Event }
 }
 
-internal fun historyWindowStart(now: ZonedDateTime) =
-    now.toLocalDate().minusDays(IcsParser.HISTORY_DAYS).atStartOfDay(now.zone).toInstant()
+internal fun historyWindowStart(now: ZonedDateTime, days: Int = CalendarSettings.DEFAULT_HISTORY_DAYS) =
+    now.toLocalDate().minusDays(days.toLong()).atStartOfDay(now.zone).toInstant()
+
+internal fun monthCells(month: YearMonth, firstDay: DayOfWeek): List<LocalDate?> {
+    val start = month.atDay(1)
+    val offset = (start.dayOfWeek.value - firstDay.value + 7) % 7
+    return List(42) { index -> (index - offset + 1).takeIf { it in 1..month.lengthOfMonth() }?.let(month::atDay) }
+}
 
 class MainActivity : AppCompatActivity() {
     companion object {
@@ -128,6 +149,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvNewEvent: TextView
     private lateinit var tvOptions: TextView
     private lateinit var tvFeeds: TextView
+    private lateinit var monthPanel: View
+    private lateinit var monthGrid: GridView
+    private lateinit var monthLabel: TextView
+    private lateinit var monthWeekdays: LinearLayout
+    private lateinit var viewToggle: TextView
+    private var monthMode = false
+    private var displayedMonth = YearMonth.now()
+    private var selectedDay = LocalDate.now()
+    private var googleLoadGeneration = 0
     private var googleEvents = mutableListOf<CalendarEvent>()
     private var remoteEvents = mutableListOf<CalendarEvent>()
     private var remoteLoadGeneration = 0
@@ -144,6 +174,10 @@ class MainActivity : AppCompatActivity() {
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
+            if (result.data?.getBooleanExtra(CalendarSettings.KEY_HIGH_CONTRAST, false) == true) {
+                recreate()
+                return@registerForActivityResult
+            }
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
             if (accessToken != null) {
                 fetchCalendarEvents(accessToken)
@@ -162,6 +196,7 @@ class MainActivity : AppCompatActivity() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
 
         // Redirect to setup if credentials not configured
@@ -179,13 +214,40 @@ class MainActivity : AppCompatActivity() {
         listView.itemsCanFocus = false
         listView.choiceMode = ListView.CHOICE_MODE_SINGLE
         tvStatus = findViewById(R.id.tvStatus)
+        monthPanel = findViewById(R.id.monthPanel)
+        monthGrid = findViewById(R.id.monthGrid)
+        monthLabel = findViewById(R.id.tvMonth)
+        monthWeekdays = findViewById(R.id.monthWeekdays)
+        viewToggle = findViewById(R.id.tvViewToggle)
+        monthGrid.onItemClickListener = android.widget.AdapterView.OnItemClickListener { parent, _, position, _ ->
+            val date = parent.getItemAtPosition(position) as? LocalDate ?: return@OnItemClickListener
+            selectedDay = date
+            renderEvents()
+        }
+        viewToggle.setOnClickListener {
+            monthMode = !monthMode
+            monthPanel.visibility = if (monthMode) View.VISIBLE else View.GONE
+            viewToggle.text = if (monthMode) "List" else "Month"
+            val downTarget = if (monthMode) R.id.monthGrid else R.id.listView
+            tvNewEvent.nextFocusDownId = downTarget
+            tvFeeds.nextFocusDownId = downTarget
+            tvOptions.nextFocusDownId = downTarget
+            listView.nextFocusUpId = if (monthMode) R.id.monthGrid else R.id.tvNewEvent
+            displayedMonth = YearMonth.now()
+            selectedDay = LocalDate.now()
+            userNavigated = true
+            reloadViewRange()
+            if (monthMode) monthGrid.requestFocus() else listView.requestFocus()
+        }
+        findViewById<Button>(R.id.btnPreviousMonth).setOnClickListener { changeMonth(-1) }
+        findViewById<Button>(R.id.btnNextMonth).setOnClickListener { changeMonth(1) }
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         updateTitle()
 
         tvNewEvent = findViewById(R.id.tvNewEvent)
         tvNewEvent.setOnClickListener {
             val selectedPos = listView.selectedItemPosition
-            val dateStr = if (selectedPos >= 0) {
+            val dateStr = if (monthMode) selectedDay.toString() else if (selectedPos >= 0) {
                 val adapter = listView.adapter
                 val item = adapter.getItem(selectedPos)
                 when (item) {
@@ -214,6 +276,7 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences(IcsFeedRepository.PREFS_NAME, Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(feedCacheListener)
         IcsFeedRefreshService.updateSchedule(this)
+        IcsFeedReminderScheduler.enqueueAll(this)
 
         // Ensure DPad can reach the New Event and Options buttons
         tvNewEvent.isFocusable = true
@@ -305,17 +368,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fetchCalendarEvents(accessToken: String) {
+        val generation = ++googleLoadGeneration
+        val (rangeStart, rangeEnd) = viewRange()
         tvStatus.text = "Fetching calendars..."
         scope.launch {
             try {
                 val events = withContext(Dispatchers.IO) {
                     val calendars = getCalendarList(accessToken)
                     val eventsList = mutableListOf<CalendarEvent>()
-                    val end = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 60) }
-                    val timeMin = historyWindowStart(ZonedDateTime.now()).toString()
-                    val timeMax = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
-                        .apply { timeZone = TimeZone.getTimeZone("UTC") }
-                        .format(end.time)
+                    val zone = java.time.ZoneId.systemDefault()
+                    val timeMin = rangeStart.atStartOfDay(zone).toInstant().toString()
+                    val timeMax = rangeEnd.plusDays(1).atStartOfDay(zone).toInstant().toString()
 
                     for (calendar in calendars) {
                         val calId = calendar.id
@@ -330,17 +393,21 @@ class MainActivity : AppCompatActivity() {
                         // bad, not just this calendar, so it's rethrown to be
                         // handled by the outer catch (which triggers refresh).
                         try {
-                            val eventsUrl = URL(
+                            val eventsUrl =
                                 "https://www.googleapis.com/calendar/v3/calendars/" +
                                         "${Uri.encode(calId)}/events" +
                                         "?timeMin=$timeMin&timeMax=$timeMax" +
                                         "&singleEvents=true&orderBy=startTime&maxResults=300"
-                            )
-                            val response = httpGet(eventsUrl, accessToken)
-                            val json = JSONObject(response)
-                            val items = json.optJSONArray("items") ?: continue
-                            for (i in 0 until items.length()) {
-                                val item = items.getJSONObject(i)
+                            var pageToken: String? = null
+                            val items = mutableListOf<JSONObject>()
+                            do {
+                                val pageUrl = eventsUrl + (pageToken?.let { "&pageToken=${Uri.encode(it)}" } ?: "")
+                                val json = JSONObject(httpGet(URL(pageUrl), accessToken))
+                                val page = json.optJSONArray("items") ?: org.json.JSONArray()
+                                for (i in 0 until page.length()) items.add(page.getJSONObject(i))
+                                pageToken = json.optString("nextPageToken").takeIf { it.isNotEmpty() }
+                            } while (pageToken != null)
+                            for (item in items) {
                                 val summary = item.optString("summary", "(No title)")
                                 val start = item.optJSONObject("start")
                                 val end2 = item.optJSONObject("end")
@@ -380,7 +447,9 @@ class MainActivity : AppCompatActivity() {
                                         isRecurring = isRecurring,
                                         location = location,
                                         description = description,
-                                        isReadOnly = isReadOnly
+                                        isReadOnly = isReadOnly,
+                                        tag = item.optJSONObject("extendedProperties")?.optJSONObject("private")
+                                            ?.optString("flip2calendar_tag", "") ?: ""
                                     )
                                 )
                             }
@@ -393,6 +462,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     eventsList.sortedWith(compareBy { it.dateKey })
                 }
+                if (generation != googleLoadGeneration) return@launch
                 android.util.Log.d("Flip2Cal", "Total events fetched: ${events.size}")
                 googleEvents.clear()
                 googleEvents.addAll(events)
@@ -410,6 +480,7 @@ class MainActivity : AppCompatActivity() {
                     scheduleReminders()
                 }
             } catch (e: Exception) {
+                if (generation != googleLoadGeneration) return@launch
                 android.util.Log.d("Flip2Cal", "Fetch error: ${e.message}")
                 // Check the real HTTP status code instead of string-matching
                 // e.message for "401" - IOException text isn't guaranteed to
@@ -451,6 +522,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadRemoteFeeds(refresh: Boolean, fetchIfMissing: Boolean = true) {
         val generation = ++remoteLoadGeneration
+        val (rangeStart, rangeEnd) = viewRange()
         scope.launch {
             try {
                 val parsed = withContext(Dispatchers.IO) {
@@ -465,7 +537,7 @@ class MainActivity : AppCompatActivity() {
                                 android.util.Log.w("Flip2Cal", "Feed ${feed.name} refresh failed: ${e.message}")
                                 repository.cached(feed.id)
                             }
-                            if (ics != null) addAll(IcsParser.parse(ics, feed.name))
+                            if (ics != null) addAll(IcsParser.parse(ics, feed.name, rangeStart = rangeStart, rangeEnd = rangeEnd))
                         }
                     }
                 }
@@ -524,6 +596,72 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun viewRange(): Pair<LocalDate, LocalDate> {
+        return if (monthMode) {
+            displayedMonth.atDay(1) to displayedMonth.atEndOfMonth()
+        } else {
+            val today = LocalDate.now()
+            today.minusDays(CalendarSettings.historyDays(this).toLong()) to today.plusDays(60)
+        }
+    }
+
+    private fun reloadViewRange() {
+        googleLoadGeneration++
+        renderEvents()
+        loadRemoteFeeds(refresh = false, fetchIfMissing = false)
+        prefs.getString(KEY_ACCESS_TOKEN, null)?.let(::fetchCalendarEvents)
+    }
+
+    private fun changeMonth(amount: Long) {
+        displayedMonth = displayedMonth.plusMonths(amount)
+        selectedDay = displayedMonth.atDay(selectedDay.dayOfMonth.coerceAtMost(displayedMonth.lengthOfMonth()))
+        reloadViewRange()
+    }
+
+    private fun updateMonthGrid() {
+        val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+        val cells = monthCells(displayedMonth, firstDay)
+        monthLabel.text = displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+        monthWeekdays.removeAllViews()
+        for (offset in 0..6) {
+            val day = firstDay.plus(offset.toLong())
+            monthWeekdays.addView(TextView(this).apply {
+                text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+                gravity = android.view.Gravity.CENTER
+                setTextColor(Color.LTGRAY)
+                textSize = 12f
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        }
+        val showHolidays = prefs.getBoolean(OptionsActivity.KEY_SHOW_HOLIDAYS, false)
+        val hideFuture = prefs.getBoolean(OptionsActivity.KEY_HIDE_FUTURE, false)
+        val marked = allEvents.filter {
+            (showHolidays || !it.isHoliday) && (!hideFuture || it.dateKey <= todayDateStr())
+        }.map { it.dateKey }.toSet()
+        val selectedPosition = if (monthGrid.hasFocus()) monthGrid.selectedItemPosition else -1
+        monthGrid.adapter = object : BaseAdapter() {
+            override fun getCount() = cells.size
+            override fun getItem(position: Int) = cells[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun areAllItemsEnabled() = false
+            override fun isEnabled(position: Int) = cells[position] != null
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val date = cells[position]
+                return TextView(this@MainActivity).apply {
+                    layoutParams = android.widget.AbsListView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, (25 * resources.displayMetrics.density).toInt()
+                    )
+                    gravity = android.view.Gravity.CENTER
+                    textSize = 14f
+                    text = if (date == null) "" else "${date.dayOfMonth}${if (date.toString() in marked) "•" else ""}"
+                    setTextColor(if (date == selectedDay) Color.YELLOW else Color.WHITE)
+                }
+            }
+        }
+        val position = if (selectedPosition in cells.indices && cells[selectedPosition] != null)
+            selectedPosition else cells.indexOf(selectedDay)
+        if (position >= 0) monthGrid.setSelection(position)
+    }
+
     private fun renderEvents() {
         refreshDisplayedDay()
         val previousEvent = if (userNavigated) lastSelectedEvent else null
@@ -533,16 +671,15 @@ class MainActivity : AppCompatActivity() {
         val daysAhead = prefs.getInt(OptionsActivity.KEY_DAYS_AHEAD, OptionsActivity.DEFAULT_DAYS_AHEAD)
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val todayKey = sdf.format(Date())
-        val historyKey = sdf.format(Calendar.getInstance().apply {
-            add(Calendar.DAY_OF_YEAR, -IcsParser.HISTORY_DAYS.toInt())
-        }.time)
+        val historyKey = LocalDate.now().minusDays(CalendarSettings.historyDays(this).toLong()).toString()
         val cutoffDate = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, daysAhead) }
         val cutoffKey = sdf.format(cutoffDate.time)
         val filtered = allEvents.filter { event ->
             if (!showHolidays && event.isHoliday) return@filter false
-            if (event.dateKey < historyKey) return@filter false
+            if (monthMode && event.dateKey != selectedDay.toString()) return@filter false
+            if (!monthMode && event.dateKey < historyKey) return@filter false
             if (hideFuture && event.dateKey > todayKey) return@filter false
-            if (event.dateKey > cutoffKey) return@filter false
+            if (!monthMode && event.dateKey > cutoffKey) return@filter false
             true
         }.sortedBy { it.dateKey }
         val items = mutableListOf<ListItem>()
@@ -554,10 +691,13 @@ class MainActivity : AppCompatActivity() {
             }
             items.add(ListItem.Event(event))
         }
-        tvStatus.visibility = if (filtered.any { it.dateKey == todayKey }) View.GONE else View.VISIBLE
-        if (items.isEmpty()) tvStatus.text = "No events in the next $daysAhead days"
-        else if (filtered.none { it.dateKey >= todayKey }) tvStatus.text = "No upcoming events; scroll up for history"
-        else if (tvStatus.visibility == View.VISIBLE) tvStatus.text = "No events today"
+        tvStatus.visibility = if (monthMode) {
+            if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        } else if (filtered.any { it.dateKey == todayKey }) View.GONE else View.VISIBLE
+        if (monthMode) updateMonthGrid()
+        if (items.isEmpty()) tvStatus.text = if (monthMode) "No events on $selectedDay" else "No events in the next $daysAhead days"
+        else if (!monthMode && filtered.none { it.dateKey >= todayKey }) tvStatus.text = "No upcoming events; scroll up for history"
+        else if (!monthMode && tvStatus.visibility == View.VISIBLE) tvStatus.text = "No events today"
         val adapter = object : ArrayAdapter<ListItem>(this, 0, items) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 return when (val item = items[position]) {
@@ -587,7 +727,7 @@ class MainActivity : AppCompatActivity() {
                         textLayout.orientation = android.widget.LinearLayout.VERTICAL
                         textLayout.isFocusable = false
                         val tvTitle = TextView(context)
-                        tvTitle.text = item.event.title
+                        tvTitle.text = if (item.event.tag.isEmpty()) item.event.title else "${item.event.title} [${item.event.tag}]"
                         tvTitle.setTextColor(Color.WHITE)
                         tvTitle.textSize = 18f
                         tvTitle.isFocusable = false
@@ -642,7 +782,7 @@ class MainActivity : AppCompatActivity() {
                 val top = if (restoredPosition >= 0 && previousTop != null) previousTop
                     else (32 * resources.displayMetrics.density).toInt()
                 listView.setSelectionFromTop(position, top)
-                if (!userNavigated) listView.requestFocus()
+                if (!userNavigated && !monthMode) listView.requestFocus()
             }
         }
     }
@@ -658,6 +798,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_POUND && ::tvNewEvent.isInitialized) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                userNavigated = true
+                tvNewEvent.requestFocus()
+            }
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN && event.keyCode in listOf(
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
                 KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
@@ -688,15 +835,24 @@ class MainActivity : AppCompatActivity() {
                 appendLine(event.description)
             }
             appendLine(event.calendarName)
+            if (event.tag.isNotEmpty()) appendLine("Tag: ${event.tag}")
         }
-        android.app.AlertDialog.Builder(this)
+        val builder = android.app.AlertDialog.Builder(this)
             .setTitle(event.title)
             .setMessage(msg)
-            .setPositiveButton(if (event.isReadOnly) "Read Only" else "Edit") { d, _ ->
+            .setNeutralButton("Share") { _, _ ->
+                val share = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "${event.title}\n${event.dateKey}\n$msg")
+                try {
+                    startActivity(Intent.createChooser(share, "Share event"))
+                } catch (e: android.content.ActivityNotFoundException) {
+                    Toast.makeText(this, "No app available to share", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Close") { d, _ -> d.dismiss() }
+        if (!event.isReadOnly) {
+            builder.setPositiveButton("Edit") { d, _ ->
                 d.dismiss()
-                if (event.isReadOnly) {
-                    Toast.makeText(this, "This event is from a read-only calendar and cannot be edited.", Toast.LENGTH_LONG).show()
-                } else {
                     EventEditActivity.startForEdit(
                         this,
                         event.eventId,
@@ -708,12 +864,12 @@ class MainActivity : AppCompatActivity() {
                         event.isAllDay,
                         event.isRecurring,
                         event.location,
-                        event.description
+                        event.description,
+                        event.tag
                     )
-                }
             }
-            .setNegativeButton("Close") { d, _ -> d.dismiss() }
-            .create().showWithDpadFocusHighlight()
+        }
+        builder.create().showWithDpadFocusHighlight()
     }
 
     private fun todayDateStr(): String {

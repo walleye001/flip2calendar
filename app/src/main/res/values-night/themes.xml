@@ -2,6 +2,10 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.Flip2Calendar" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:dropDownListViewStyle">@style/CalendarDropDownList</item>
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="calendarSurface">#111111</item>
+        <item name="calendarToolbarSurface">#292929</item>
+        <item name="calendarListSelector">@drawable/list_item_selector</item>
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
     </style>

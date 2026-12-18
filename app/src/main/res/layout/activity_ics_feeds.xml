@@ -9,7 +9,7 @@
         android:id="@+id/tvFeedsTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#111111"
+        android:background="?attr/calendarSurface"
         android:padding="6dp"
         android:text="Calendars"
         android:textColor="#FFFFFF"
@@ -19,7 +19,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#111111"
+        android:background="?attr/calendarSurface"
         android:orientation="horizontal">
 
         <Button android:id="@+id/btnAddFeed" style="?android:attr/buttonBarButtonStyle"
@@ -59,6 +59,6 @@
         android:divider="#222222"
         android:dividerHeight="1dp"
         android:drawSelectorOnTop="false"
-        android:listSelector="@drawable/list_item_selector"
+        android:listSelector="?attr/calendarListSelector"
         android:choiceMode="singleChoice" />
 </LinearLayout>

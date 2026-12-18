@@ -1,0 +1,5 @@
+<resources>
+    <attr name="calendarSurface" format="color" />
+    <attr name="calendarToolbarSurface" format="color" />
+    <attr name="calendarListSelector" format="reference" />
+</resources>

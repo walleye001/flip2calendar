@@ -7,10 +7,13 @@ The remote iCalendar changes described below are independent modifications and a
 
 - Subscribe to read-only remote iCalendar feeds without Google credentials or Google services.
 - Supports `http://`, `https://`, `webcal://`, and `webcals://` feed URLs.
-- Add, edit, remove, enable, disable, and manually refresh feeds; enabled feeds are also checked in the background about once an hour when a network is available.
+- Add, edit, remove, enable, disable, and manually refresh feeds; configure background checks from 15 minutes to 24 hours, or turn them off.
 - Cached feed events remain available if a later refresh fails.
 - Remote events are displayed in the existing calendar and marked read-only.
-- The calendar opens at today or the next event; scroll up for the previous seven days.
+- The list opens at today or the next event; scroll up for history (seven days by default, configurable in Settings).
+- Toggle between the list and a monthly calendar; select a date to see its events.
+- Press **#** to jump to the top menu. Choose dark or high-contrast dark in Settings.
+- Share events from their details. New Google events can have Home, Work, or custom tags and customizable reminders.
 - Toolbar actions and controls have a visible D-pad focus outline.
 - Basic timed/all-day parsing, IANA/fixed-offset/UTC time zones, and daily/weekly/monthly/yearly recurrence expansion are supported.
 - Google Calendar remains available as an optional integration.
@@ -27,8 +30,15 @@ Current fork releases: [walleye001/flip2calendar releases](https://github.com/wa
 
 Background checks are scheduled by Android and may be delayed by battery or network restrictions. Failed checks leave cached events intact and are logged; the next scheduled check retries them. The schedule persists across reboots. Open the updated app once after installation to enable checks for existing feeds.
 
-If upgrading from an earlier APK under the same release tag, download and install the updated APK manually: the in-app update check compares release tags and will not detect a replacement APK.
-Beta releases are not offered by the in-app update checker; beta users should check the releases page manually for updates.
+### Alerts
+
+Feed alerts are enabled by default and can be changed individually under **Settings > Feed alerts**. A feed event's supported `VALARM` triggers take precedence; otherwise, timed events alert 10 minutes before, and all-day events alert at 6 PM the previous day. Relative start/end triggers, absolute date-time triggers, and repeated alarms are supported. Unsupported triggers are logged and do not receive a default alert.
+
+Feed alarms are scheduled from cached events up to 60 days ahead and restored after reboot. Refresh the feed or open the app to schedule later events, especially if automatic sync is off. Google popup reminders use the event's overrides or calendar defaults and are refreshed when the app loads or an event is saved. Google reminder updates require network access; on Android 15 and later, open the app after reboot to restore them. Android notification permission, exact-alarm permission, battery restrictions, and device settings can affect delivery; when exact alarms are unavailable, reminders may arrive late.
+
+After upgrading from an earlier version, reboot and reopen the app to clear any Google reminders scheduled by the old version.
+
+The in-app update checker offers stable releases only; beta users should check the releases page manually. Replacing an APK under an unchanged tag is not detected.
 
 The app's original Google/Android behavior remains available; see the [upstream README](https://github.com/jevdemon/flip2calendar#readme) for general usage and device guidance.
 
@@ -48,7 +58,7 @@ Google setup instructions in this fork are intentionally kept brief to avoid dup
 Download a test APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
 
 ```text
-adb install -r flip2calendar-revised-v1.3-debug.apk
+adb install -r flip2calendar-v1.6.apk
 ```
 
 Enable **Install from unknown sources** if required by the device.

@@ -10,7 +10,8 @@ data class IcsFeed(
     val id: String,
     val name: String,
     val url: String,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val alertsEnabled: Boolean = true
 )
 
 class IcsFeedRepository(private val context: Context) {
@@ -32,7 +33,8 @@ class IcsFeedRepository(private val context: Context) {
                     o.getString("id"),
                     o.optString("name", "Remote calendar"),
                     o.getString("url"),
-                    o.optBoolean("enabled", true)
+                    o.optBoolean("enabled", true),
+                    o.optBoolean("alertsEnabled", true)
                 ))
             }
         }
@@ -46,9 +48,11 @@ class IcsFeedRepository(private val context: Context) {
                 put("name", it.name)
                 put("url", it.url)
                 put("enabled", it.enabled)
+                put("alertsEnabled", it.alertsEnabled)
             })
         }
         prefs.edit().putString(FEEDS_KEY, array.toString()).apply()
+        IcsFeedReminderScheduler.enqueueAll(context)
     }
 
     fun cached(feedId: String): String? = prefs.getString(CACHE_PREFIX + feedId, null)
@@ -74,6 +78,7 @@ class IcsFeedRepository(private val context: Context) {
                 throw IcsFeedException("Response is not an iCalendar feed")
             IcsParser.parse(body, feed.name)
             cache(feed.id, body)
+            IcsFeedReminderScheduler.enqueueFeed(context, feed.id)
             return body
         } finally {
             connection.disconnect()

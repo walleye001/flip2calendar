@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 class SetupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_setup)
         installDpadFocusHighlight()
