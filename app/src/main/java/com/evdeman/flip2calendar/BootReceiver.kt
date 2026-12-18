@@ -15,6 +15,11 @@ class BootReceiver : BroadcastReceiver() {
                     IcsFeedReminderScheduler.rescheduleAll(context.applicationContext)
                 } catch (e: Exception) {
                     Log.e("IcsReminders", "Could not restore feed reminders after reboot", e)
+                }
+                try {
+                    LocalReminders.reschedule(context.applicationContext)
+                } catch (e: Exception) {
+                    Log.e("LocalReminders", "Could not restore local reminders after reboot", e)
                 } finally {
                     pending.finish()
                 }

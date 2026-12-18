@@ -4,5 +4,5 @@
     <color name="white">#FFFFFFFF</color>
     <color name="item_focused">#2a4a7a</color>
     <color name="dropdown_focused">#804a9aff</color>
-    <color name="high_contrast_focused">#005A00</color>
+    <color name="high_contrast_focused">#00517A</color>
 </resources>

@@ -14,9 +14,21 @@
 
     <style name="Theme.Flip2Calendar.HighContrast" parent="Theme.Flip2Calendar">
         <item name="calendarSurface">#000000</item>
-        <item name="calendarToolbarSurface">#004400</item>
+        <item name="calendarToolbarSurface">#003458</item>
         <item name="calendarListSelector">@drawable/list_item_selector_high_contrast</item>
         <item name="colorAccent">#FFFF00</item>
+    </style>
+
+    <style name="Theme.Flip2Calendar.Ocean" parent="Theme.Flip2Calendar">
+        <item name="calendarSurface">#102235</item>
+        <item name="calendarToolbarSurface">#174564</item>
+        <item name="colorAccent">#80CFFF</item>
+    </style>
+
+    <style name="Theme.Flip2Calendar.Plum" parent="Theme.Flip2Calendar">
+        <item name="calendarSurface">#27172E</item>
+        <item name="calendarToolbarSurface">#51305F</item>
+        <item name="colorAccent">#E3B2FF</item>
     </style>
 
     <style name="CalendarDropDownList" parent="@android:style/Widget.ListView.DropDown">
@@ -33,6 +45,11 @@
         <item name="android:gravity">center</item>
         <item name="android:textColor">#FFFFFF</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+        <item name="android:maxLines">1</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>

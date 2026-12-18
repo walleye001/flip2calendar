@@ -35,6 +35,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
             if (feed == null) status.text = "Select a calendar first" else showFeedDialog(feed)
         }
         findViewById<Button>(R.id.btnRefreshFeeds).setOnClickListener { refreshAll() }
+        findViewById<Button>(R.id.btnLocalCalendars).setOnClickListener { showLocalCalendars() }
 
         // Apple-style: tapping / pressing OK toggles visibility; all enabled feeds merge into one view
         list.setOnItemClickListener { _, _, position, _ ->
@@ -50,6 +51,74 @@ class IcsFeedManagerActivity : AppCompatActivity() {
             true
         }
         refreshList(0)
+    }
+
+    private fun showLocalCalendars() {
+        val calendars = try {
+            LocalCalendarStore.get(this).calendars()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not load device calendars: ${e.message}", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Device calendars")
+            .setItems(calendars.map { it.name }.toTypedArray()) { _, index -> showLocalCalendarActions(calendars[index]) }
+            .setPositiveButton("Add") { _, _ -> editLocalCalendar(null) }
+            .setNegativeButton("Close", null)
+            .create().showWithDpadFocusHighlight()
+    }
+
+    private fun showLocalCalendarActions(calendar: LocalCalendar) {
+        val actions = if (calendar.id == LocalCalendarStore.DEFAULT_ID) arrayOf("Rename") else arrayOf("Rename", "Delete")
+        AlertDialog.Builder(this).setTitle(calendar.name)
+            .setItems(actions) { _, selected ->
+                if (selected == 0) editLocalCalendar(calendar) else {
+                    AlertDialog.Builder(this).setTitle("Delete calendar?")
+                        .setMessage("Delete ${calendar.name} and all its events?")
+                        .setPositiveButton("Delete") { _, _ ->
+                            try {
+                                LocalCalendarStore.get(this).deleteCalendar(calendar.id)
+                                LocalReminders.enqueue(this)
+                                setResult(RESULT_OK)
+                                showLocalCalendars()
+                            } catch (e: Exception) {
+                                Toast.makeText(this, "Could not delete calendar: ${e.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
+                }
+            }.setNegativeButton("Back") { _, _ -> showLocalCalendars() }
+            .create().showWithDpadFocusHighlight()
+    }
+
+    private fun editLocalCalendar(calendar: LocalCalendar?) {
+        val name = EditText(this).apply {
+            hint = "Calendar name"
+            setSingleLine()
+            setText(calendar?.name ?: "")
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (calendar == null) "New device calendar" else "Rename calendar")
+            .setView(name).setPositiveButton("Save", null).setNegativeButton("Cancel", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = name.text.toString().trim()
+                if (value.isEmpty()) {
+                    name.error = "Enter a name"
+                    return@setOnClickListener
+                }
+                try {
+                    val store = LocalCalendarStore.get(this)
+                    if (calendar == null) store.createCalendar(value) else store.renameCalendar(calendar.id, value)
+                    LocalReminders.enqueue(this)
+                    setResult(RESULT_OK)
+                    dialog.dismiss()
+                    showLocalCalendars()
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Could not save calendar: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        dialog.showWithDpadFocusHighlight()
     }
 
     private fun hostOf(url: String) = Uri.parse(url).host ?: url
@@ -93,7 +162,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 return row
             }
         }
-        if (feeds.isEmpty()) status.text = "No calendars. Choose Add."
+        if (feeds.isEmpty()) status.text = "No feeds. Choose Add."
         if (feeds.isNotEmpty()) list.setSelection(select.coerceIn(0, feeds.size - 1))
     }
 

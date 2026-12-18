@@ -160,10 +160,13 @@ class MainActivity : AppCompatActivity() {
     private var googleLoadGeneration = 0
     private var googleEvents = mutableListOf<CalendarEvent>()
     private var remoteEvents = mutableListOf<CalendarEvent>()
+    private var localEvents = mutableListOf<CalendarEvent>()
+    private var localLoadGeneration = 0
     private var remoteLoadGeneration = 0
     private var userNavigated = false
     private var lastSelectedEvent: CalendarEvent? = null
     private var displayedDay: String? = null
+    private var firstResume = true
     private val feedCacheListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key?.startsWith(IcsFeedRepository.CACHE_PREFIX) == true) {
             loadRemoteFeeds(refresh = false, fetchIfMissing = false)
@@ -174,7 +177,7 @@ class MainActivity : AppCompatActivity() {
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
-            if (result.data?.getBooleanExtra(CalendarSettings.KEY_HIGH_CONTRAST, false) == true) {
+            if (result.data?.getBooleanExtra(CalendarSettings.KEY_THEME, false) == true) {
                 recreate()
                 return@registerForActivityResult
             }
@@ -199,14 +202,8 @@ class MainActivity : AppCompatActivity() {
         CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
 
-        // Redirect to setup if credentials not configured
         val storedClientId = getClientId(this)
         val repository = IcsFeedRepository(this)
-        if (storedClientId.isEmpty() && repository.feeds().isEmpty()) {
-            startActivity(Intent(this, SetupActivity::class.java))
-            finish()
-            return
-        }
 
         setContentView(R.layout.activity_main)
         installDpadFocusHighlight()
@@ -232,6 +229,7 @@ class MainActivity : AppCompatActivity() {
             tvNewEvent.nextFocusDownId = downTarget
             tvFeeds.nextFocusDownId = downTarget
             tvOptions.nextFocusDownId = downTarget
+            viewToggle.nextFocusDownId = downTarget
             listView.nextFocusUpId = if (monthMode) R.id.monthGrid else R.id.tvNewEvent
             displayedMonth = YearMonth.now()
             selectedDay = LocalDate.now()
@@ -277,6 +275,13 @@ class MainActivity : AppCompatActivity() {
             .registerOnSharedPreferenceChangeListener(feedCacheListener)
         IcsFeedRefreshService.updateSchedule(this)
         IcsFeedReminderScheduler.enqueueAll(this)
+        try {
+            LocalReminders.updateSchedule(this)
+            LocalReminders.enqueue(this)
+        } catch (e: Exception) {
+            android.util.Log.e("LocalReminders", "Could not set up local reminders", e)
+            Toast.makeText(this, "Could not schedule local reminders", Toast.LENGTH_LONG).show()
+        }
 
         // Ensure DPad can reach the New Event and Options buttons
         tvNewEvent.isFocusable = true
@@ -466,9 +471,7 @@ class MainActivity : AppCompatActivity() {
                 android.util.Log.d("Flip2Cal", "Total events fetched: ${events.size}")
                 googleEvents.clear()
                 googleEvents.addAll(events)
-                allEvents.clear()
-                allEvents.addAll(remoteEvents)
-                allEvents.addAll(googleEvents)
+                combineEvents()
                 tvStatus.visibility = View.GONE
                 renderEvents()
 
@@ -544,9 +547,7 @@ class MainActivity : AppCompatActivity() {
                 if (generation != remoteLoadGeneration) return@launch
                 remoteEvents.clear()
                 remoteEvents.addAll(parsed)
-                allEvents.clear()
-                allEvents.addAll(remoteEvents)
-                allEvents.addAll(googleEvents)
+                combineEvents()
                 if (allEvents.isNotEmpty()) tvStatus.visibility = View.GONE
                 renderEvents()
             } catch (e: Exception) {
@@ -608,8 +609,36 @@ class MainActivity : AppCompatActivity() {
     private fun reloadViewRange() {
         googleLoadGeneration++
         renderEvents()
+        loadLocalEvents()
         loadRemoteFeeds(refresh = false, fetchIfMissing = false)
         prefs.getString(KEY_ACCESS_TOKEN, null)?.let(::fetchCalendarEvents)
+    }
+
+    private fun combineEvents() {
+        allEvents.clear()
+        allEvents.addAll(localEvents)
+        allEvents.addAll(remoteEvents)
+        allEvents.addAll(googleEvents)
+    }
+
+    private fun loadLocalEvents() {
+        val generation = ++localLoadGeneration
+        val (start, end) = viewRange()
+        scope.launch {
+            try {
+                val events = withContext(Dispatchers.IO) {
+                    localDisplayEvents(LocalCalendarStore.get(this@MainActivity), start, end)
+                }
+                if (generation != localLoadGeneration) return@launch
+                localEvents.clear()
+                localEvents.addAll(events)
+                combineEvents()
+                renderEvents()
+            } catch (e: Exception) {
+                android.util.Log.e("LocalCalendar", "Could not load local events", e)
+                Toast.makeText(this@MainActivity, "Could not load local events", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun changeMonth(amount: Long) {
@@ -637,7 +666,7 @@ class MainActivity : AppCompatActivity() {
         val marked = allEvents.filter {
             (showHolidays || !it.isHoliday) && (!hideFuture || it.dateKey <= todayDateStr())
         }.map { it.dateKey }.toSet()
-        val selectedPosition = if (monthGrid.hasFocus()) monthGrid.selectedItemPosition else -1
+        val focusedDate = if (monthGrid.hasFocus()) monthGrid.selectedItem as? LocalDate else null
         monthGrid.adapter = object : BaseAdapter() {
             override fun getCount() = cells.size
             override fun getItem(position: Int) = cells[position]
@@ -657,8 +686,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        val position = if (selectedPosition in cells.indices && cells[selectedPosition] != null)
-            selectedPosition else cells.indexOf(selectedDay)
+        val focusedPosition = focusedDate?.let(cells::indexOf) ?: -1
+        val position = if (focusedPosition >= 0) focusedPosition else cells.indexOf(selectedDay)
         if (position >= 0) monthGrid.setSelection(position)
     }
 
@@ -798,6 +827,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (::viewToggle.isInitialized && event.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) viewToggle.performClick()
+            return true
+        }
+        if (::listView.isInitialized && event.keyCode == KeyEvent.KEYCODE_STAR) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                displayedMonth = YearMonth.now()
+                selectedDay = LocalDate.now()
+                userNavigated = false
+                lastSelectedEvent = null
+                reloadViewRange()
+                if (monthMode) {
+                    val cells = monthCells(displayedMonth, WeekFields.of(Locale.getDefault()).firstDayOfWeek)
+                    monthGrid.setSelection(cells.indexOf(selectedDay))
+                    monthGrid.requestFocus()
+                } else listView.requestFocus()
+            }
+            return true
+        }
         if (event.keyCode == KeyEvent.KEYCODE_POUND && ::tvNewEvent.isInitialized) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 userNavigated = true
@@ -890,11 +938,13 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (!::prefs.isInitialized) return
         refreshDisplayedDay()
+        loadLocalEvents()
         loadRemoteFeeds(refresh = false, fetchIfMissing = false)
         val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
-        if (accessToken != null && allEvents.isNotEmpty()) {
+        if (!firstResume && accessToken != null) {
             fetchCalendarEvents(accessToken)
         }
+        firstResume = false
     }
 
     private fun scheduleReminders() {

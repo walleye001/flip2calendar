@@ -6,11 +6,13 @@ import androidx.appcompat.app.AppCompatActivity
 object CalendarSettings {
     const val KEY_HISTORY_DAYS = "history_days"
     const val DEFAULT_HISTORY_DAYS = 7
-    const val MAX_HISTORY_DAYS = 365
+    const val MAX_HISTORY_DAYS = 30
     const val KEY_SYNC_MINUTES = "feed_sync_minutes"
     const val DEFAULT_SYNC_MINUTES = 60
     const val KEY_HIGH_CONTRAST = "high_contrast"
+    const val KEY_THEME = "theme"
     val syncIntervals = listOf(0, 15, 60, 360, 720, 1440)
+    val themeNames = listOf("Dark", "High contrast blue", "Ocean", "Plum")
 
     fun historyDays(context: Context): Int =
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
@@ -21,9 +23,18 @@ object CalendarSettings {
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_SYNC_MINUTES, DEFAULT_SYNC_MINUTES)
 
+    fun themeIndex(context: Context): Int {
+        val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        val legacy = if (prefs.getBoolean(KEY_HIGH_CONTRAST, false)) 1 else 0
+        return prefs.getInt(KEY_THEME, legacy).coerceIn(themeNames.indices)
+    }
+
     fun applyTheme(activity: AppCompatActivity) {
-        val highContrast = activity.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_HIGH_CONTRAST, false)
-        activity.setTheme(if (highContrast) R.style.Theme_Flip2Calendar_HighContrast else R.style.Theme_Flip2Calendar)
+        activity.setTheme(when (themeIndex(activity)) {
+            1 -> R.style.Theme_Flip2Calendar_HighContrast
+            2 -> R.style.Theme_Flip2Calendar_Ocean
+            3 -> R.style.Theme_Flip2Calendar_Plum
+            else -> R.style.Theme_Flip2Calendar
+        })
     }
 }

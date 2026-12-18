@@ -61,4 +61,10 @@
         android:drawSelectorOnTop="false"
         android:listSelector="?attr/calendarListSelector"
         android:choiceMode="singleChoice" />
+    <Button
+        android:id="@+id/btnLocalCalendars"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:text="Device calendars"
+        android:textSize="14sp" />
 </LinearLayout>

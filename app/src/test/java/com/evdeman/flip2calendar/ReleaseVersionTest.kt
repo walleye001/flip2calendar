@@ -1,0 +1,17 @@
+package com.evdeman.flip2calendar
+
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReleaseVersionTest {
+    @Test
+    fun betaCannotDowngradeStableAndNumberedBetasSortNumerically() {
+        fun version(value: String) = requireNotNull(ReleaseVersion.parse(value))
+        assertTrue(version("v1.7-beta") < version("v1.7"))
+        assertTrue(version("v1.8-beta") > version("v1.7"))
+        assertTrue(version("v1.8-beta.10") > version("v1.8-beta.2"))
+        assertTrue(version("v1.8") > version("v1.8-rc.1"))
+        assertNull(ReleaseVersion.parse("nightly"))
+    }
+}

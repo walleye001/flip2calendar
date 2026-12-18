@@ -18,6 +18,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.*
 
 class EventEditActivity : AppCompatActivity() {
@@ -117,17 +119,19 @@ class EventEditActivity : AppCompatActivity() {
     private var startHour = run {
         val cal = Calendar.getInstance()
         // Round up to next hour
-        if (cal.get(Calendar.MINUTE) > 0) cal.get(Calendar.HOUR_OF_DAY) + 1
+        if (cal.get(Calendar.MINUTE) > 0) (cal.get(Calendar.HOUR_OF_DAY) + 1) % 24
         else cal.get(Calendar.HOUR_OF_DAY)
     }
     private var startMinute = 0
-    private var endHour = startHour + 1
+    private var endHour = (startHour + 1) % 24
     private var endMinute = 0
     private var isAllDay = false
     private var isNew = true
     private var isRecurring = false
     private var eventId = ""
     private var calendarId = ""
+    private var localOriginal: LocalEvent? = null
+    private var occurrenceDate: LocalDate? = null
     private var calendars = listOf<Triple<String, String, Int>>()
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -218,8 +222,20 @@ class EventEditActivity : AppCompatActivity() {
             val endTimeStr = intent.getStringExtra(EXTRA_END_TIME) ?: "10:00 AM"
             parseTimeInto(startTimeStr, true)
             parseTimeInto(endTimeStr, false)
-            setReminderInputsEnabled(false)
-            loadEventReminders(eventId, calendarId)
+            if (calendarId.startsWith(LocalCalendarStore.PREFIX)) {
+                try {
+                    localOriginal = LocalCalendarStore.get(this).events().first { it.id == eventId }
+                    occurrenceDate = LocalDate.parse(intent.getStringExtra(EXTRA_DATE))
+                    showLocalReminders(localOriginal!!.reminders)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Could not load local event: ${e.message}", Toast.LENGTH_LONG).show()
+                    finish()
+                    return
+                }
+            } else {
+                setReminderInputsEnabled(false)
+                loadEventReminders(eventId, calendarId)
+            }
             // Hide recurrence option when editing - it only applies to new events
             findViewById<TextView>(R.id.labelRepeat).visibility = View.GONE
             spinnerRecurrence.visibility = View.GONE
@@ -261,7 +277,7 @@ class EventEditActivity : AppCompatActivity() {
                     startHour = hour
                     startMinute = minute
                     if (endHour < startHour || (endHour == startHour && endMinute <= startMinute)) {
-                        endHour = startHour + 1
+                        endHour = (startHour + 1) % 24
                         endMinute = startMinute
                     }
                     updateTimeButtons()
@@ -365,6 +381,14 @@ class EventEditActivity : AppCompatActivity() {
     }
 
     private fun loadCalendars() {
+        val local = try {
+            LocalCalendarStore.get(this).calendars().map { Triple(it.id, "${it.name} (device)", 0) }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not load local calendars: ${e.message}", Toast.LENGTH_LONG).show()
+            emptyList()
+        }
+        setCalendars(local)
+        spinnerCalendar.isEnabled = isNew
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
         val accessToken = prefs.getString(MainActivity.KEY_ACCESS_TOKEN, null) ?: return
         scope.launch {
@@ -380,29 +404,48 @@ class EventEditActivity : AppCompatActivity() {
                     for (i in 0 until items.length()) {
                         val item = items.getJSONObject(i)
                         val accessRole = item.optString("accessRole", "")
-                        if (accessRole == "reader") continue
+                        if (accessRole == "reader" || accessRole == "freeBusyReader") continue
                         val id = item.getString("id")
                         val name = item.optString("summary", "Unknown")
                         list.add(Triple(id, name, 0))
                     }
                     list
                 }
-                calendars = result
-                val names = result.map { it.second }
-                val adapter = ArrayAdapter(this@EventEditActivity,
-                    R.layout.spinner_item, names)
-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                spinnerCalendar.adapter = adapter
-
-                if (!isNew && calendarId.isNotEmpty()) {
-                    val idx = calendars.indexOfFirst { it.first == calendarId }
-                    if (idx >= 0) spinnerCalendar.setSelection(idx)
-                }
+                setCalendars(local + result)
             } catch (e: Exception) {
                 Toast.makeText(this@EventEditActivity,
                     "Failed to load calendars: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun setCalendars(available: List<Triple<String, String, Int>>) {
+        val selected = if (isNew) calendars.getOrNull(spinnerCalendar.selectedItemPosition)?.first else calendarId
+        calendars = available
+        spinnerCalendar.adapter = ArrayAdapter(this, R.layout.spinner_item, available.map { it.second }).apply {
+            setDropDownViewResource(R.layout.spinner_item)
+        }
+        val index = available.indexOfFirst { it.first == selected }
+        if (index >= 0) spinnerCalendar.setSelection(index)
+    }
+
+    private fun showLocalReminders(minutes: List<Int>) {
+        val slots = listOf(cbReminder1 to spinnerReminder1, cbReminder2 to spinnerReminder2, cbReminder3 to spinnerReminder3)
+        slots.forEach { it.first.isChecked = false }
+        var slot = 0
+        for (value in minutes) {
+            val option = REMINDER_OPTIONS.indexOfFirst { it.second == value }
+            if (option >= 0 && slot < slots.size) {
+                slots[slot].first.isChecked = true
+                slots[slot++].second.setSelection(option)
+            } else if (etCustomReminder.text.isEmpty()) {
+                etCustomReminder.setText(value.toString())
+            } else {
+                throw IllegalStateException("Too many reminders to edit")
+            }
+        }
+        initialReminderMinutes = selectedReminderMinutes()
+        remindersLoaded = true
     }
 
     private fun buildReminders(): JSONArray {
@@ -447,15 +490,27 @@ class EventEditActivity : AppCompatActivity() {
             return
         }
 
-        if (calendars.isEmpty()) {
+        if (calendars.isEmpty() || spinnerCalendar.selectedItemPosition !in calendars.indices) {
             Toast.makeText(this, "No calendar selected", Toast.LENGTH_SHORT).show()
             return
         }
 
         val selectedCalendar = calendars[spinnerCalendar.selectedItemPosition]
+        if (!isNew && selectedCalendar.first != calendarId) {
+            Toast.makeText(this, "Original calendar is not available", Toast.LENGTH_LONG).show()
+            return
+        }
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
-        val accessToken = prefs.getString(MainActivity.KEY_ACCESS_TOKEN, null) ?: return
         val applyToAll = !isNew && isRecurring && cbApplyToAll.isChecked
+        if (selectedCalendar.first.startsWith(LocalCalendarStore.PREFIX)) {
+            saveLocalEvent(selectedCalendar.first, titleText, selectedTag, applyToAll)
+            return
+        }
+        val accessToken = prefs.getString(MainActivity.KEY_ACCESS_TOKEN, null)
+        if (accessToken == null) {
+            Toast.makeText(this, "Google Calendar is not connected", Toast.LENGTH_LONG).show()
+            return
+        }
 
         btnSave.isEnabled = false
         btnSave.text = "Saving..."
@@ -561,6 +616,49 @@ class EventEditActivity : AppCompatActivity() {
         }
     }
 
+    private fun saveLocalEvent(calendar: String, title: String, tag: String, applyToAll: Boolean) {
+        val start = startHour * 60 + startMinute
+        val end = endHour * 60 + endMinute
+        if (!isAllDay && (start !in 0..1439 || end !in 0..1439 || end <= start)) {
+            Toast.makeText(this, "End time must be after start time on the same day", Toast.LENGTH_LONG).show()
+            return
+        }
+        val date = LocalDate.of(selectedDate.get(Calendar.YEAR), selectedDate.get(Calendar.MONTH) + 1,
+            selectedDate.get(Calendar.DAY_OF_MONTH))
+        val original = localOriginal
+        val selectedOccurrence = occurrenceDate
+        val seriesDate = if (original != null && isRecurring && applyToAll && selectedOccurrence != null) {
+            original.date.plusDays(ChronoUnit.DAYS.between(selectedOccurrence, date))
+        } else date
+        val event = LocalEvent(
+            id = original?.id ?: UUID.randomUUID().toString(),
+            calendarId = calendar, title = title, date = seriesDate,
+            startMinutes = if (isAllDay) 0 else start, endMinutes = if (isAllDay) 0 else end,
+            allDay = isAllDay, location = etLocation.text.toString().trim(),
+            description = etDescription.text.toString().trim(), tag = tag,
+            recurrence = original?.recurrence ?: RECURRENCE_OPTIONS[spinnerRecurrence.selectedItemPosition].second
+                .removePrefix("RRULE:FREQ="),
+            reminders = selectedReminderMinutes().distinct()
+        )
+        try {
+            val singleOccurrence = if (original != null && isRecurring && !applyToAll) selectedOccurrence else null
+            val shift = if (original != null && isRecurring && applyToAll && selectedOccurrence != null)
+                ChronoUnit.DAYS.between(selectedOccurrence, date) else 0
+            LocalCalendarStore.get(this).save(event, singleOccurrence, shift)
+            if (tag.isNotEmpty() && tag !in listOf("Home", "Work")) {
+                val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                val saved = prefs.getStringSet(CUSTOM_TAGS, emptySet())?.toSet() ?: emptySet()
+                prefs.edit().putStringSet(CUSTOM_TAGS, saved + tag).apply()
+            }
+            LocalReminders.enqueue(this)
+            Toast.makeText(this, if (isNew) "Event created!" else "Event updated!", Toast.LENGTH_SHORT).show()
+            setResult(RESULT_OK)
+            finish()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun confirmDelete() {
         val msg = if (isRecurring)
             "Delete this occurrence only, or all occurrences?"
@@ -592,6 +690,18 @@ class EventEditActivity : AppCompatActivity() {
     }
 
     private fun deleteEvent(allOccurrences: Boolean) {
+        if (calendarId.startsWith(LocalCalendarStore.PREFIX)) {
+            try {
+                LocalCalendarStore.get(this).delete(eventId, if (isRecurring && !allOccurrences) occurrenceDate else null)
+                LocalReminders.enqueue(this)
+                Toast.makeText(this, "Event deleted", Toast.LENGTH_SHORT).show()
+                setResult(RESULT_OK)
+                finish()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Delete failed: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
         val accessToken = prefs.getString(MainActivity.KEY_ACCESS_TOKEN, null) ?: return
         val calId = if (calendarId.isNotEmpty()) calendarId

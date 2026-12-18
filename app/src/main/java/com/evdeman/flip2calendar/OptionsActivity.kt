@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.ArrayAdapter
-import android.widget.EditText
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
@@ -45,6 +44,7 @@ class OptionsActivity : AppCompatActivity() {
         .build()
 
     private var daysAhead = DEFAULT_DAYS_AHEAD
+    private var historyDays = CalendarSettings.DEFAULT_HISTORY_DAYS
     private val feedAlertChanges = mutableMapOf<String, Boolean>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,8 +66,12 @@ class OptionsActivity : AppCompatActivity() {
         btnConfigureGoogle.setOnClickListener {
             SetupActivity.start(this)
         }
-        btnCheckUpdates.setOnClickListener { checkForUpdate() }
-        val history = findViewById<EditText>(R.id.etHistoryDays)
+        btnCheckUpdates.setOnClickListener { checkForUpdate(beta = false) }
+        btnCheckUpdates.setOnLongClickListener {
+            checkForUpdate(beta = true)
+            true
+        }
+        val history = findViewById<TextView>(R.id.tvHistoryCount)
         val sync = findViewById<Spinner>(R.id.spinnerSync)
         val theme = findViewById<Spinner>(R.id.spinnerTheme)
         fun setChoices(spinner: Spinner, values: List<String>) {
@@ -76,7 +80,7 @@ class OptionsActivity : AppCompatActivity() {
             }
         }
         setChoices(sync, listOf("Off", "15 minutes", "1 hour", "6 hours", "12 hours", "24 hours"))
-        setChoices(theme, listOf("Dark", "High contrast"))
+        setChoices(theme, CalendarSettings.themeNames)
         findViewById<Button>(R.id.btnFeedAlerts).setOnClickListener { chooseFeedAlerts() }
 
         // Load current settings
@@ -85,13 +89,14 @@ class OptionsActivity : AppCompatActivity() {
         switchHideFuture.isChecked = prefs.getBoolean(KEY_HIDE_FUTURE, false)
         daysAhead = prefs.getInt(KEY_DAYS_AHEAD, DEFAULT_DAYS_AHEAD)
         tvDaysCount.text = daysAhead.toString()
-        history.setText(CalendarSettings.historyDays(this).toString())
+        historyDays = CalendarSettings.historyDays(this)
+        history.text = historyDays.toString()
         val syncIndex = CalendarSettings.syncIntervals.indexOf(CalendarSettings.syncMinutes(this))
         if (syncIndex < 0) {
             Toast.makeText(this, "Invalid saved sync interval; select a new one", Toast.LENGTH_LONG).show()
         } else sync.setSelection(syncIndex)
-        val wasHighContrast = prefs.getBoolean(CalendarSettings.KEY_HIGH_CONTRAST, false)
-        theme.setSelection(if (wasHighContrast) 1 else 0)
+        val oldTheme = CalendarSettings.themeIndex(this)
+        theme.setSelection(oldTheme)
 
         btnDaysDown.setOnClickListener {
             if (daysAhead > 1) {
@@ -106,22 +111,22 @@ class OptionsActivity : AppCompatActivity() {
                 tvDaysCount.text = daysAhead.toString()
             }
         }
+        findViewById<Button>(R.id.btnHistoryDown).setOnClickListener {
+            if (historyDays > 0) history.text = (--historyDays).toString()
+        }
+        findViewById<Button>(R.id.btnHistoryUp).setOnClickListener {
+            if (historyDays < CalendarSettings.MAX_HISTORY_DAYS) history.text = (++historyDays).toString()
+        }
 
         btnSave.setOnClickListener {
-            val historyDays = history.text.toString().toIntOrNull()
-            if (historyDays == null || historyDays !in 0..CalendarSettings.MAX_HISTORY_DAYS) {
-                history.error = "Enter 0–${CalendarSettings.MAX_HISTORY_DAYS}"
-                history.requestFocus()
-                return@setOnClickListener
-            }
-            val highContrast = theme.selectedItemPosition == 1
+            val selectedTheme = theme.selectedItemPosition
             prefs.edit()
                 .putBoolean(KEY_SHOW_HOLIDAYS, switchHolidays.isChecked)
                 .putBoolean(KEY_HIDE_FUTURE, switchHideFuture.isChecked)
                 .putInt(KEY_DAYS_AHEAD, daysAhead)
                 .putInt(CalendarSettings.KEY_HISTORY_DAYS, historyDays)
                 .putInt(CalendarSettings.KEY_SYNC_MINUTES, CalendarSettings.syncIntervals[sync.selectedItemPosition])
-                .putBoolean(CalendarSettings.KEY_HIGH_CONTRAST, highContrast)
+                .putInt(CalendarSettings.KEY_THEME, selectedTheme)
                 .apply()
             val repository = IcsFeedRepository(this)
             if (feedAlertChanges.isNotEmpty()) {
@@ -130,7 +135,7 @@ class OptionsActivity : AppCompatActivity() {
                 })
             }
             IcsFeedRefreshService.updateSchedule(this)
-            setResult(RESULT_OK, Intent().putExtra(CalendarSettings.KEY_HIGH_CONTRAST, highContrast != wasHighContrast))
+            setResult(RESULT_OK, Intent().putExtra(CalendarSettings.KEY_THEME, selectedTheme != oldTheme))
             finish()
         }
 
@@ -158,23 +163,19 @@ class OptionsActivity : AppCompatActivity() {
                 .create().showWithDpadFocusHighlight()
         }
 
-    private fun checkForUpdate() {
-        if (BuildConfig.FORK_RELEASE_TAG.contains("-beta")) {
-            tvUpdateStatus.text = "Beta build: check releases manually for updates"
-            return
-        }
-        tvUpdateStatus.text = "Checking for updates..."
+    private fun checkForUpdate(beta: Boolean) {
+        tvUpdateStatus.text = if (beta) "Checking for beta updates..." else "Checking for updates..."
+        btnCheckUpdates.isEnabled = false
         scope.launch {
             try {
                 val release = withContext(Dispatchers.IO) {
-                    val request = Request.Builder()
-                        .url("https://api.github.com/repos/walleye001/flip2calendar/releases/latest")
-                        .header("Accept", "application/vnd.github+json")
-                        .build()
-                    client.newCall(request).execute().use { response ->
-                        if (!response.isSuccessful) throw Exception("GitHub returned HTTP ${response.code}")
-                        JSONObject(response.body?.string() ?: throw Exception("Empty GitHub response"))
-                    }
+                    if (beta) latestBetaRelease() else fetchRelease(
+                        "https://api.github.com/repos/walleye001/flip2calendar/releases/latest"
+                    )
+                }
+                if (release == null) {
+                    tvUpdateStatus.text = "No beta releases available"
+                    return@launch
                 }
                 val tag = release.optString("tag_name")
                 val apk = release.optJSONArray("assets")?.let { assets ->
@@ -184,20 +185,62 @@ class OptionsActivity : AppCompatActivity() {
                 }
                 val url = apk?.optString("browser_download_url")
                 if (tag.isEmpty() || url.isNullOrEmpty()) throw Exception("Latest release has no APK asset")
-                if (tag == BuildConfig.FORK_RELEASE_TAG) {
-                    tvUpdateStatus.text = "This fork is already at $tag"
+                val current = ReleaseVersion.parse(BuildConfig.FORK_RELEASE_TAG)
+                    ?: throw IllegalStateException("Cannot compare this app's version")
+                val candidate = ReleaseVersion.parse(tag)
+                    ?: throw IllegalStateException("Cannot compare release version $tag")
+                if (candidate <= current) {
+                    tvUpdateStatus.text = if (beta) "No newer beta available" else "Already up to date"
                     return@launch
                 }
                 androidx.appcompat.app.AlertDialog.Builder(this@OptionsActivity)
-                    .setTitle("Update available")
+                    .setTitle(if (beta) "Beta update available" else "Update available")
                     .setMessage("$tag is available. Download and open the Android installer?")
                     .setPositiveButton("Download") { _, _ -> downloadAndInstall(url) }
                     .setNegativeButton("Not now", null)
                     .create().showWithDpadFocusHighlight()
             } catch (e: Exception) {
                 tvUpdateStatus.text = "Update check failed: ${e.message}"
+            } finally {
+                btnCheckUpdates.isEnabled = true
             }
         }
+    }
+
+    private fun fetchRelease(url: String): JSONObject {
+        val request = Request.Builder().url(url).header("Accept", "application/vnd.github+json").build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IllegalStateException("GitHub returned HTTP ${response.code}")
+            return JSONObject(response.body?.string() ?: throw IllegalStateException("Empty GitHub response"))
+        }
+    }
+
+    private fun latestBetaRelease(): JSONObject? {
+        var page = 1
+        var latest: JSONObject? = null
+        var latestVersion: ReleaseVersion? = null
+        do {
+            val request = Request.Builder()
+                .url("https://api.github.com/repos/walleye001/flip2calendar/releases?per_page=100&page=$page")
+                .header("Accept", "application/vnd.github+json").build()
+            val releases = client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw IllegalStateException("GitHub returned HTTP ${response.code}")
+                org.json.JSONArray(response.body?.string() ?: throw IllegalStateException("Empty GitHub response"))
+            }
+            for (index in 0 until releases.length()) {
+                val candidate = releases.getJSONObject(index)
+                if (!candidate.optBoolean("prerelease") || candidate.optBoolean("draft")) continue
+                val tag = candidate.optString("tag_name")
+                val version = ReleaseVersion.parse(tag)
+                    ?: throw IllegalStateException("Cannot compare beta release version $tag")
+                if (latestVersion == null || version > latestVersion) {
+                    latest = candidate
+                    latestVersion = version
+                }
+            }
+            page++
+        } while (releases.length() == 100)
+        return latest
     }
 
     private fun downloadAndInstall(url: String) {

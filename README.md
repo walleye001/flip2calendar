@@ -10,10 +10,12 @@ The remote iCalendar changes described below are independent modifications and a
 - Add, edit, remove, enable, disable, and manually refresh feeds; configure background checks from 15 minutes to 24 hours, or turn them off.
 - Cached feed events remain available if a later refresh fails.
 - Remote events are displayed in the existing calendar and marked read-only.
-- The list opens at today or the next event; scroll up for history (seven days by default, configurable in Settings).
+- The list opens at today or the next event; scroll up for history (seven days by default, configurable from 0 to 30 days in Settings). Month view can show dates outside that list window.
 - Toggle between the list and a monthly calendar; select a date to see its events.
-- Press **#** to jump to the top menu. Choose dark or high-contrast dark in Settings.
+- Press **\*** for today, **#** for the top menu, and the right soft key for month/list view. The Month control is also available on the toolbar.
+- Choose dark, high-contrast blue, ocean, or plum in Settings.
 - Share events from their details. New Google events can have Home, Work, or custom tags and customizable reminders.
+- Create events without Google using the built-in Device calendar, or add more local calendars.
 - Toolbar actions and controls have a visible D-pad focus outline.
 - Basic timed/all-day parsing, IANA/fixed-offset/UTC time zones, and daily/weekly/monthly/yearly recurrence expansion are supported.
 - Google Calendar remains available as an optional integration.
@@ -38,7 +40,15 @@ Feed alarms are scheduled from cached events up to 60 days ahead and restored af
 
 After upgrading from an earlier version, reboot and reopen the app to clear any Google reminders scheduled by the old version.
 
-The in-app update checker offers stable releases only; beta users should check the releases page manually. Replacing an APK under an unchanged tag is not detected.
+## Device calendars
+
+The Device calendar works offline and needs no Google account. In **Feeds > Device calendars**, add or rename local calendars, or delete an added calendar and its events. Select a device calendar when creating an event. Local events support reminders, tags, and weekly, monthly, or yearly recurrence; a single recurring occurrence can be edited or deleted without changing the others.
+
+Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
+
+## App updates
+
+Press **Settings > Check for updates** for stable releases, or hold that control to check for beta releases. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
 
 The app's original Google/Android behavior remains available; see the [upstream README](https://github.com/jevdemon/flip2calendar#readme) for general usage and device guidance.
 
@@ -58,7 +68,7 @@ Google setup instructions in this fork are intentionally kept brief to avoid dup
 Download a test APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
 
 ```text
-adb install -r flip2calendar-v1.6.apk
+adb install -r flip2calendar-v1.7.apk
 ```
 
 Enable **Install from unknown sources** if required by the device.
