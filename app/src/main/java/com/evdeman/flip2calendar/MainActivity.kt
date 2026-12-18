@@ -73,9 +73,24 @@ private fun httpPostForm(url: URL, body: String): String {
 data class CalendarInfo(
     val id: String,
     val name: String,
-    val color: Int,
+    val color: Int?,
     val isReadOnly: Boolean
 )
+
+internal fun googleCalendarColor(item: JSONObject): Int? {
+    val colorHex = if (item.isNull("backgroundColor")) null
+        else item.optString("backgroundColor").takeIf { it.isNotBlank() }
+    return colorHex?.let {
+        try {
+            Color.parseColor(it)
+        } catch (e: IllegalArgumentException) {
+            android.util.Log.w("Flip2Cal", "Invalid Google calendar color", e)
+            null
+        }
+    }
+}
+
+enum class CalendarSource { GOOGLE, LOCAL, ICAL, OTHER }
 
 data class CalendarEvent(
     val title: String,
@@ -83,7 +98,7 @@ data class CalendarEvent(
     val endTime: String,
     val isAllDay: Boolean,
     val calendarName: String,
-    val calendarColor: Int,
+    val calendarColor: Int?,
     val isHoliday: Boolean,
     val dateKey: String,
     val eventId: String = "",
@@ -98,7 +113,9 @@ data class CalendarEvent(
     val reminderMillis: List<Long>? = null,
     val unsupportedAlarm: Boolean = false,
     val seriesId: String = "",
-    val tag: String = ""
+    val tag: String = "",
+    val source: CalendarSource = CalendarSource.OTHER,
+    val markerCalendarId: String? = null
 )
 
 internal fun visibleCalendarEvents(
@@ -172,6 +189,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var monthLabel: TextView
     private lateinit var monthWeekdays: LinearLayout
     private lateinit var exporter: IcsExportController
+    private lateinit var markerColors: CalendarMarkerColors
     private enum class CalendarView { DAY, WEEK, MONTH, AGENDA }
     private var viewMode = CalendarView.DAY
     private val monthMode get() = viewMode == CalendarView.MONTH
@@ -227,6 +245,7 @@ class MainActivity : AppCompatActivity() {
         val repository = IcsFeedRepository(this)
 
         setContentView(R.layout.activity_main)
+        markerColors = CalendarMarkerColors(this)
         installDpadFocusHighlight()
         listView = findViewById(R.id.listView)
         listView.itemsCanFocus = false
@@ -443,6 +462,7 @@ class MainActivity : AppCompatActivity() {
                                         dateKey = dateKey,
                                         eventId = eventId,
                                         calendarId = calId,
+                                        source = CalendarSource.GOOGLE,
                                         isRecurring = isRecurring,
                                         location = location,
                                         description = description,
@@ -537,7 +557,10 @@ class MainActivity : AppCompatActivity() {
                                 android.util.Log.w("Flip2Cal", "Feed ${feed.name} refresh failed: ${e.message}")
                                 repository.cached(feed.id)
                             }
-                            if (ics != null) addAll(IcsParser.parse(ics, feed.name, rangeStart = rangeStart, rangeEnd = rangeEnd))
+                            if (ics != null) addAll(
+                                IcsParser.parse(ics, feed.name, rangeStart = rangeStart, rangeEnd = rangeEnd)
+                                    .map { it.copy(markerCalendarId = feed.id) }
+                            )
                         }
                     }
                 }
@@ -567,12 +590,7 @@ class MainActivity : AppCompatActivity() {
             val item = items.getJSONObject(i)
             val id = item.getString("id")
             val name = item.optString("summary", "Unknown")
-            val colorHex = item.optString("backgroundColor", "#4285F4")
-            val color = try {
-                Color.parseColor(colorHex)
-            } catch (e: Exception) {
-                Color.parseColor("#4285F4")
-            }
+            val color = googleCalendarColor(item)
             // "reader" and "freeBusyReader" are both non-writable access
             // roles - previously only "reader" was treated as read-only, so
             // freeBusyReader calendars would appear editable and fail on save.
@@ -841,7 +859,7 @@ class MainActivity : AppCompatActivity() {
                         val params = android.widget.LinearLayout.LayoutParams(6, ViewGroup.LayoutParams.MATCH_PARENT)
                         params.marginEnd = 12
                         colorBar.layoutParams = params
-                        colorBar.setBackgroundColor(item.event.calendarColor)
+                        colorBar.setBackgroundColor(markerColors.colorFor(item.event))
                         val textLayout = android.widget.LinearLayout(context)
                         textLayout.orientation = android.widget.LinearLayout.VERTICAL
                         textLayout.isFocusable = false

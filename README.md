@@ -13,7 +13,7 @@ The remote iCalendar changes described below are independent modifications and a
 - Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. Open the agenda or set it as the startup view under **Settings > View > Agenda view**, with 0–30 days of history.
 - Under **Settings > View**, hide or show Google and iCal feed events independently; this does not disable synchronization or notifications.
 - Press **\*** for today, **#** for the top navigation, and the left soft key for a new event. The right soft key cycles Day → Week → Month → Today. In Month view, select a date to open its day.
-- Choose dark, high-contrast yellow, ocean, plum, studio, forest, midnight, or synthwave under **Settings > View**. Changes apply immediately.
+- Choose dark, high-contrast yellow, ocean, plum, studio, forest, midnight, or synthwave under **Settings > View**. Changes apply immediately. Local and iCal markers use theme-matched colors; Google Calendar colors are preserved when supplied, otherwise the theme palette is used. Palette colors may repeat after all slots have been assigned.
 - Share event text or export an event as an iCalendar file. Use emoji tags and customizable reminders on local and Google events.
 - Create events without Google using the built-in Device calendar, or add more local calendars.
 - Toolbar actions and controls have a visible D-pad focus outline.

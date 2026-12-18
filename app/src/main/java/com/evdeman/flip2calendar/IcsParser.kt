@@ -281,6 +281,7 @@ object IcsParser {
                 dateKey = dateKey,
                 eventId = "$uid-${occurrence.instant}",
                 calendarId = "feed:$feedName",
+                source = CalendarSource.ICAL,
                 isRecurring = rrule != null,
                 location = location,
                 description = description,

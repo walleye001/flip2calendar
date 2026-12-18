@@ -1,0 +1,34 @@
+<resources>
+    <array name="calendar_markers_dark">
+        <item>#8EC5FF</item><item>#FFB088</item><item>#A9DEA0</item><item>#E8B4F4</item>
+        <item>#FFE08A</item><item>#8EDAD2</item><item>#F5ADB8</item><item>#BCC6FF</item>
+    </array>
+    <array name="calendar_markers_high_contrast">
+        <item>#FFFF52</item><item>#FFFFFF</item><item>#FFBB75</item><item>#A5F5B0</item>
+        <item>#8FE5FF</item><item>#F9B8EF</item><item>#FFB4B4</item><item>#E4D7FF</item>
+    </array>
+    <array name="calendar_markers_ocean">
+        <item>#80CFFF</item><item>#8AE4D0</item><item>#A9D6FF</item><item>#FFE0A3</item>
+        <item>#A4E8B5</item><item>#E8BAF2</item><item>#FFB8AF</item><item>#BAD4DF</item>
+    </array>
+    <array name="calendar_markers_plum">
+        <item>#E3B2FF</item><item>#FFB7CF</item><item>#FFCAA5</item><item>#C4E8AC</item>
+        <item>#A8DDF1</item><item>#FFDC82</item><item>#D6BBF2</item><item>#A5E6D7</item>
+    </array>
+    <array name="calendar_markers_studio">
+        <item>#FFCB8E</item><item>#F9B4A8</item><item>#E8D897</item><item>#AFDEB1</item>
+        <item>#A7DAE5</item><item>#D1C0FA</item><item>#F4B9D2</item><item>#D1D1BA</item>
+    </array>
+    <array name="calendar_markers_forest">
+        <item>#A5E8B9</item><item>#D7EBA0</item><item>#F8D396</item><item>#F3B9AA</item>
+        <item>#B6D7FF</item><item>#D5BBEF</item><item>#90E3D3</item><item>#F0C1D0</item>
+    </array>
+    <array name="calendar_markers_midnight">
+        <item>#B3D2FF</item><item>#9CE3E9</item><item>#BCE7C8</item><item>#F9D59E</item>
+        <item>#F1B9CD</item><item>#D7C2FF</item><item>#A4D7B3</item><item>#EACBB9</item>
+    </array>
+    <array name="calendar_markers_synthwave">
+        <item>#FFB6E3</item><item>#F9C3FF</item><item>#A6E5F8</item><item>#FFD4A0</item>
+        <item>#B5EBB5</item><item>#D5CBFF</item><item>#FFE09E</item><item>#FFBFB6</item>
+    </array>
+</resources>

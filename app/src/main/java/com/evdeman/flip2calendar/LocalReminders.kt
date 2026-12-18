@@ -33,6 +33,7 @@ internal fun localDisplayEvents(store: LocalCalendarStore, start: LocalDate, end
                 dateKey = day.toString(),
                 eventId = event.id,
                 calendarId = event.calendarId,
+                source = CalendarSource.LOCAL,
                 isRecurring = event.recurrence.isNotEmpty(),
                 location = event.location,
                 description = event.description,

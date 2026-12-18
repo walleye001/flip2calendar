@@ -4,4 +4,5 @@
     <attr name="calendarSelection" format="color" />
     <attr name="calendarListSelector" format="reference" />
     <attr name="calendarDropdownSelector" format="reference" />
+    <attr name="calendarMarkerPalette" format="reference" />
 </resources>
