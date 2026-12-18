@@ -47,6 +47,12 @@ Export a local calendar from its menu, or choose **Share > Export .ics** in even
 
 Choose **Share file with more apps** to try messaging apps that accept generic file attachments; availability and delivery depend on the app and carrier. **Share calendar text** and **Text message** send the iCalendar contents as text, not an importable file attachment, and long calendars may require many messages. To send a file instead, save the `.ics` file and attach it in a compatible app. Android Bluetooth file transfer can remain available in the share sheet, but iPhone AirDrop is for Apple devices and is not ordinary Android Bluetooth file transfer.
 
+### LocalSend beta
+
+The app can send exported events and device calendars to a LocalSend receiver without installing another app on the Flip 2. Install and open LocalSend on the receiving device, such as an iPhone, and connect both devices to the same Wi-Fi. Choose **Export .ics > LocalSend**. To find nearby devices, start searching on the Flip 2, then open the receiver's **Send** tab and tap refresh. Alternatively, enter the receiver's IPv4 address (and port if not the default 53317), shown in LocalSend's receive information. Accept the transfer on the receiving device and import the received `.ics` file in a compatible calendar app.
+
+Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: check the receiver's name and IP before sending private information, especially on shared networks. The receiver certificate is pinned for the transfer, but initial discovery does not prove the device's identity. Local networks may block discovery or connections; manual IP entry can help when multicast is blocked. Canceled, rejected, or failed transfers keep local events. After a successful transfer the app offers, but never automatically performs, deletion; confirm the file is usable on the receiver first.
+
 Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
 
 ## App updates

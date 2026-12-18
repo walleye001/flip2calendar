@@ -12,6 +12,7 @@ class ReleaseVersionTest {
         assertTrue(version("v1.8-beta") > version("v1.7"))
         assertTrue(version("v1.8-beta.10") > version("v1.8-beta.2"))
         assertTrue(version("v1.8") > version("v1.8-rc.1"))
+        assertTrue(version("v1.9.2-beta.1") > version("v1.9.1"))
         assertNull(ReleaseVersion.parse("nightly"))
     }
 }

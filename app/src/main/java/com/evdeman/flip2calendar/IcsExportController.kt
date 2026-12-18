@@ -116,12 +116,15 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
 
     private fun chooseDestination(export: Export) {
         AlertDialog.Builder(activity).setTitle("Export .ics")
-            .setItems(arrayOf("Share calendar file", "Share file with more apps", "Share calendar text", "Text message", "Save file")) { _, index ->
+            .setItems(arrayOf("LocalSend", "Share calendar file", "Share file with more apps", "Share calendar text", "Text message", "Save file")) { _, index ->
                 when (index) {
-                    0 -> share(export, "text/calendar")
-                    1 -> share(export, "application/octet-stream")
-                    2 -> shareAsText(export, sms = false)
-                    3 -> shareAsText(export, sms = true)
+                    0 -> LocalSendFlow(activity).send(export.contents) {
+                        confirmDelete(export, "File sent. Confirm it on the receiving device.")
+                    }
+                    1 -> share(export, "text/calendar")
+                    2 -> share(export, "application/octet-stream")
+                    3 -> shareAsText(export, sms = false)
+                    4 -> shareAsText(export, sms = true)
                     else -> save(export)
                 }
             }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
