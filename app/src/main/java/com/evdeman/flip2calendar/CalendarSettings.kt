@@ -18,7 +18,7 @@ object CalendarSettings {
     const val KEY_SHOW_ICAL_EVENTS = "show_ical_events"
     val syncIntervals = listOf(0, 15, 60, 360, 720, 1440)
     val themeNames = listOf("Dark", "High contrast yellow", "Ocean", "Plum",
-        "Studio", "Forest", "Midnight", "Synthwave", "Light", "Ice", "Stormtrooper", "SicEm", "Ember")
+        "Studio", "Forest", "Midnight", "Miami", "Light", "Ice", "Stormtrooper", "SicEm", "Ember")
 
     fun historyDays(context: Context): Int =
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
@@ -43,7 +43,7 @@ object CalendarSettings {
             4 -> R.style.Theme_Flip2Calendar_Studio
             5 -> R.style.Theme_Flip2Calendar_Forest
             6 -> R.style.Theme_Flip2Calendar_Midnight
-            7 -> R.style.Theme_Flip2Calendar_Synthwave
+            7 -> R.style.Theme_Flip2Calendar_Miami
             8 -> R.style.Theme_Flip2Calendar_Light
             9 -> R.style.Theme_Flip2Calendar_Ice
             10 -> R.style.Theme_Flip2Calendar_Stormtrooper

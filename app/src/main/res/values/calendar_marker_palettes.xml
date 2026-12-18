@@ -27,8 +27,8 @@
         <item>#B3D2FF</item><item>#9CE3E9</item><item>#BCE7C8</item><item>#F9D59E</item>
         <item>#F1B9CD</item><item>#D7C2FF</item><item>#A4D7B3</item><item>#EACBB9</item>
     </array>
-    <array name="calendar_markers_synthwave">
-        <item>#77E5ED</item><item>#FFB6E3</item><item>#B6C5FF</item><item>#FFD4A0</item>
+    <array name="calendar_markers_miami">
+        <item>#FFAFD2</item><item>#76E9E5</item><item>#B6D8FF</item><item>#FFD4A0</item>
         <item>#B5EBB5</item><item>#D5CBFF</item><item>#FFE09E</item><item>#FFBFB6</item>
     </array>
     <array name="calendar_markers_light">
@@ -48,7 +48,7 @@
         <item>#B6D7FF</item><item>#D8C8F6</item><item>#90E3D3</item><item>#F6C4D0</item>
     </array>
     <array name="calendar_markers_ember">
-        <item>#FFD094</item><item>#FFBFB0</item><item>#F2DF9F</item><item>#BFE6B8</item>
+        <item>#FFB8A7</item><item>#FFD09C</item><item>#F2DF9F</item><item>#BFE6B8</item>
         <item>#B6E1EB</item><item>#D9C8FF</item><item>#FFC9DC</item><item>#E3DDC4</item>
     </array>
 </resources>

@@ -42,6 +42,30 @@ class ThemeScreenTest {
     }
 
     @Test
+    fun previousSynthwaveChoiceBecomesMiamiAndEmberIsRed() {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putInt(CalendarSettings.KEY_THEME, 7).commit()
+        val miamiController = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val miami = miamiController.get()
+        miami.findViewById<Button>(R.id.btnViewSettings).performClick()
+        assertEquals("Miami", miami.findViewById<Spinner>(R.id.spinnerTheme).selectedItem.toString())
+        val miamiAccent = themeColor(miami, androidx.appcompat.R.attr.colorAccent)
+        val miamiToolbar = themeColor(miami, R.attr.calendarToolbarSurface)
+        assertTrue(Color.red(miamiAccent) > Color.green(miamiAccent) &&
+            Color.blue(miamiAccent) > Color.green(miamiAccent))
+        assertTrue(Color.blue(miamiToolbar) > Color.red(miamiToolbar))
+        miamiController.pause().stop().destroy()
+
+        prefs.edit().putInt(CalendarSettings.KEY_THEME, 12).commit()
+        val emberController = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val emberToolbar = themeColor(emberController.get(), R.attr.calendarToolbarSurface)
+        assertTrue(Color.red(emberToolbar) > Color.green(emberToolbar) * 2)
+        assertTrue(Color.red(emberToolbar) > Color.blue(emberToolbar) * 2)
+        emberController.pause().stop().destroy()
+    }
+
+    @Test
     fun newThemesHaveReadableTextFocusAndDistinctPalettes() {
         val context = RuntimeEnvironment.getApplication()
         val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)

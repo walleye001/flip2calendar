@@ -99,17 +99,17 @@
         <item name="colorAccent">#B3D2FF</item>
         <item name="android:statusBarColor">#273B59</item>
     </style>
-    <style name="Theme.Flip2Calendar.Synthwave" parent="Theme.Flip2Calendar.StudioBase">
-        <item name="calendarSurface">#101432</item>
-        <item name="calendarToolbarSurface">#242B57</item>
-        <item name="calendarTextMuted">#D2DAEA</item>
-        <item name="calendarTextDisabled">#D2DAEA</item>
-        <item name="calendarSelection">@color/synthwave_selection</item>
-        <item name="calendarListSelector">@drawable/list_item_selector_synthwave</item>
-        <item name="calendarMarkerPalette">@array/calendar_markers_synthwave</item>
-        <item name="colorPrimary">#EA78C5</item>
-        <item name="colorAccent">#77E5ED</item>
-        <item name="android:statusBarColor">#242B57</item>
+    <style name="Theme.Flip2Calendar.Miami" parent="Theme.Flip2Calendar.StudioBase">
+        <item name="calendarSurface">#0B2230</item>
+        <item name="calendarToolbarSurface">#104052</item>
+        <item name="calendarTextMuted">#D2E8EB</item>
+        <item name="calendarTextDisabled">#D2E8EB</item>
+        <item name="calendarSelection">@color/miami_selection</item>
+        <item name="calendarListSelector">@drawable/list_item_selector_miami</item>
+        <item name="calendarMarkerPalette">@array/calendar_markers_miami</item>
+        <item name="colorPrimary">#2AB8C8</item>
+        <item name="colorAccent">#FF92C0</item>
+        <item name="android:statusBarColor">#104052</item>
     </style>
 
     <style name="Theme.Flip2Calendar.LightBase" parent="Theme.Flip2Calendar.StudioBase">
@@ -176,16 +176,16 @@
         <item name="android:statusBarColor">#154734</item>
     </style>
     <style name="Theme.Flip2Calendar.Ember" parent="Theme.Flip2Calendar.StudioBase">
-        <item name="calendarSurface">#231914</item>
-        <item name="calendarToolbarSurface">#493022</item>
-        <item name="calendarTextMuted">#E3D8CA</item>
-        <item name="calendarTextDisabled">#E3D8CA</item>
+        <item name="calendarSurface">#2A1012</item>
+        <item name="calendarToolbarSurface">#5C2328</item>
+        <item name="calendarTextMuted">#F1DBD6</item>
+        <item name="calendarTextDisabled">#F1DBD6</item>
         <item name="calendarSelection">@color/ember_selection</item>
         <item name="calendarListSelector">@drawable/list_item_selector_ember</item>
         <item name="calendarMarkerPalette">@array/calendar_markers_ember</item>
-        <item name="colorPrimary">#D8844E</item>
-        <item name="colorAccent">#FFD094</item>
-        <item name="android:statusBarColor">#493022</item>
+        <item name="colorPrimary">#D85A55</item>
+        <item name="colorAccent">#FFAD9F</item>
+        <item name="android:statusBarColor">#5C2328</item>
     </style>
 
     <style name="CalendarDropDownList" parent="@android:style/Widget.ListView.DropDown">
