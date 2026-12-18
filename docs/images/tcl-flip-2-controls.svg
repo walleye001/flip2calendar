@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="510" viewBox="0 0 720 510" role="img" aria-labelledby="title description">
+  <title id="title">TCL FLIP 2 calendar controls</title>
+  <desc id="description">A simplified keypad showing the left and right soft keys, directional pad and OK button, star key and hash key. The text explains their calendar actions.</desc>
+  <rect width="720" height="510" rx="18" fill="#f3f6f8"/>
+  <rect x="28" y="12" width="242" height="486" rx="24" fill="#17222c" stroke="#435361" stroke-width="3"/>
+  <rect x="48" y="30" width="202" height="124" rx="5" fill="#102f42" stroke="#6b8190" stroke-width="2"/>
+  <text x="64" y="62" fill="#ffffff" font-family="sans-serif" font-size="17" font-weight="bold">flipcal2</text>
+  <text x="64" y="91" fill="#d7e8f2" font-family="sans-serif" font-size="13">Calendar</text>
+  <rect x="48" y="126" width="202" height="28" fill="#1e4861"/>
+  <text x="61" y="145" fill="#8fe3ff" font-family="sans-serif" font-size="13">+New</text>
+  <text x="210" y="145" fill="#8fe3ff" text-anchor="end" font-family="sans-serif" font-size="13">Week</text>
+
+  <rect x="48" y="171" width="56" height="26" rx="9" fill="#163a4e" stroke="#55c8ed" stroke-width="3"/>
+  <rect x="194" y="171" width="56" height="26" rx="9" fill="#163a4e" stroke="#55c8ed" stroke-width="3"/>
+  <path d="M66 183h20M212 183h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="149" cy="219" r="44" fill="#263544" stroke="#f6bd60" stroke-width="3"/>
+  <circle cx="149" cy="219" r="22" fill="#111c25" stroke="#99aab5" stroke-width="1.5"/>
+  <text x="149" y="224" fill="#fff" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold">OK</text>
+  <path d="M149 181l-6 7h12z M149 257l-6-7h12z M111 219l7-6v12z M187 219l-7-6v12z" fill="#fff"/>
+
+  <g fill="#283a48" stroke="#617583" stroke-width="1.5">
+    <rect x="52" y="281" width="58" height="35" rx="9"/><rect x="120" y="281" width="58" height="35" rx="9"/><rect x="188" y="281" width="58" height="35" rx="9"/>
+    <rect x="52" y="326" width="58" height="35" rx="9"/><rect x="120" y="326" width="58" height="35" rx="9"/><rect x="188" y="326" width="58" height="35" rx="9"/>
+    <rect x="52" y="371" width="58" height="35" rx="9"/><rect x="120" y="371" width="58" height="35" rx="9"/><rect x="188" y="371" width="58" height="35" rx="9"/>
+    <rect x="52" y="416" width="58" height="42" rx="9" stroke="#ff98bd" stroke-width="3"/><rect x="120" y="416" width="58" height="42" rx="9"/><rect x="188" y="416" width="58" height="42" rx="9" stroke="#a8e6a3" stroke-width="3"/>
+  </g>
+  <g fill="#fff" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="81" y="304">1</text><text x="149" y="304">2</text><text x="217" y="304">3</text>
+    <text x="81" y="349">4</text><text x="149" y="349">5</text><text x="217" y="349">6</text>
+    <text x="81" y="394">7</text><text x="149" y="394">8</text><text x="217" y="394">9</text>
+    <text x="81" y="445" font-size="26">*</text><text x="149" y="444">0</text><text x="217" y="445" font-size="23">#</text>
+  </g>
+
+  <g font-family="sans-serif">
+    <text x="304" y="51" fill="#17222c" font-size="21" font-weight="bold">Calendar controls</text>
+    <rect x="304" y="76" width="13" height="13" rx="3" fill="#55c8ed"/>
+    <text x="330" y="88" fill="#17222c" font-size="17" font-weight="bold">Left / right soft key</text>
+    <text x="330" y="111" fill="#354a58" font-size="14">Use the labels at the bottom of the screen.</text>
+    <text x="330" y="131" fill="#354a58" font-size="14">On the calendar: +New / next view.</text>
+    <rect x="304" y="163" width="13" height="13" rx="3" fill="#f6bd60"/>
+    <text x="330" y="175" fill="#17222c" font-size="17" font-weight="bold">D-pad + OK</text>
+    <text x="330" y="198" fill="#354a58" font-size="14">Move the highlight; press OK to select.</text>
+    <text x="330" y="218" fill="#354a58" font-size="14">With events focused, left / right changes days.</text>
+    <rect x="304" y="250" width="13" height="13" rx="3" fill="#ff98bd"/>
+    <text x="330" y="262" fill="#17222c" font-size="17" font-weight="bold">* (star)</text>
+    <text x="330" y="285" fill="#354a58" font-size="14">Return to today in the calendar.</text>
+    <rect x="304" y="317" width="13" height="13" rx="3" fill="#a8e6a3"/>
+    <text x="330" y="329" fill="#17222c" font-size="17" font-weight="bold"># (hash)</text>
+    <text x="330" y="352" fill="#354a58" font-size="14">Jump to the top navigation.</text>
+    <text x="304" y="454" fill="#50636f" font-size="13">Simplified illustration; the soft-key actions</text>
+    <text x="304" y="474" fill="#50636f" font-size="13">change on other screens.</text>
+  </g>
+</svg>

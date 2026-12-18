@@ -1,106 +1,207 @@
-# flip2calendar-revised
+# flipcal2
 
-This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar), hosted at [walleye001/flip2calendar](https://github.com/walleye001/flip2calendar).
-The remote iCalendar changes described below are independent modifications and are not part of the upstream project's official release.
+A D-pad-friendly calendar for Android flip phones. Use Google Calendar, subscribe to read-only iCalendar feeds, or keep events on the phone without an account.
 
-## Fork-specific functionality
+This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar), originally built for a jailbroken **TCL FLIP 2** running AOSP 11. The fork's iCalendar and local-calendar features are independent of upstream. Android 10 or later is required; KaiOS is not supported.
 
-- Subscribe to read-only remote iCalendar feeds without Google credentials or Google services.
-- Supports `http://`, `https://`, `webcal://`, and `webcals://` feed URLs.
-- Add, edit, remove, enable, disable, and manually refresh feeds; configure background checks from 15 minutes to 24 hours, or turn them off.
-- Cached feed events remain available if a later refresh fails.
-- Remote events are displayed in the existing calendar and marked read-only.
-- Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. Open the agenda or set it as the startup view under **Settings > View > Agenda view**, with 0–30 days of history.
-- Under **Settings > View**, hide or show Google and iCal feed events independently; this does not disable synchronization or notifications.
-- Press **\*** for today, **#** for the top navigation, and the left soft key for a new event. The right soft key cycles Day → Week → Month → Today. In Month view, select a date to open its day.
-- Choose from dark and light themes, including Ice, Stormtrooper, SicEm, Ember, and Miami, under **Settings > View**. Changes apply immediately. Local and iCal markers use theme-matched colors; Google Calendar colors are preserved when supplied, otherwise the theme palette is used. Palette colors may repeat after all slots have been assigned.
-- Share event text or export an event as an iCalendar file. Use emoji tags and customizable reminders on local and Google events.
-- Create events without Google using the built-in Device calendar, or add more local calendars.
-- Toolbar actions and controls have a visible D-pad focus outline.
-- Basic timed/all-day parsing, IANA/fixed-offset/UTC time zones, and daily/weekly/monthly/yearly recurrence expansion are supported.
-- Google Calendar remains available as an optional integration.
+[Download an APK](https://github.com/walleye001/flip2calendar/releases) · [Getting started](#getting-started) · [Phone controls](#phone-controls) · [Calendar sources](#calendar-sources) · [Import and export](#import-and-export)
 
-Current fork releases: [walleye001/flip2calendar releases](https://github.com/walleye001/flip2calendar/releases)
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/day-view.png" width="150" alt="Day view with events"><br><b>Day</b></td>
+    <td align="center"><img src="docs/images/week-view.png" width="150" alt="Week view with selected day and events"><br><b>Week</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/month-view.png" width="150" alt="Month calendar with a selected date"><br><b>Month</b></td>
+    <td align="center"><img src="docs/images/settings.png" width="150" alt="Settings menu"><br><b>Settings</b></td>
+  </tr>
+</table>
 
-## Remote iCalendar feeds
+Screenshots are examples; appearance and menu details may vary by version and theme.
+
+## Getting started
+
+1. Download an APK from [this fork's releases](https://github.com/walleye001/flip2calendar/releases). Stable and prerelease builds are labeled on the release page.
+2. Install it on a compatible Android phone. For example, with USB debugging and ADB:
+   ```text
+   adb install -r app-debug.apk
+   ```
+   Use the downloaded APK's actual filename. If installing on the phone, allow installation from the chosen source when Android asks.
+3. Open flipcal2. Use **+New** to create a device event, or open **Settings > Calendars** to configure [iCal](#icalendar-feeds) or [Google Calendar](#google-calendar).
+4. Choose your preferred view and theme under **Settings > View**.
+
+An APK signed with a different key cannot update an existing installation. Back up local events before uninstalling: uninstalling or clearing app data can remove them.
+
+## Phone controls
+
+![Simplified TCL FLIP 2 control diagram: soft keys, D-pad and OK, star and hash](docs/images/tcl-flip-2-controls.svg)
+
+The diagram is an original, simplified guide, not a scale drawing. For the actual handset, see the [TCL FLIP 2 product image from Tracfone](https://www.tracfone.com/content/dam/tracfone/en/images/e-commerce/phones/tcl/flip2/604x368_TCL_Flip_2_OPN_FRONT_BACK.png).
+
+| Button | What it does |
+| --- | --- |
+| **D-pad** | Move the highlight through buttons, dates, events, and menus. |
+| **OK / center** | Select the highlighted item. |
+| **Left soft key** | Follow the bottom-left screen label. On the calendar, **+New** creates an event. |
+| **Right soft key** | Follow the bottom-right screen label. On the calendar, cycle Day → Week → Month → Today/day. In Settings, it is **Back**. |
+| **\*** | Return to today in the current calendar view. |
+| **#** | Focus the top navigation from the calendar. |
+
+Soft keys are contextual: for example, the event editor uses left **Back** and right **Save**. Always check the labels on the screen.
+
+### Views and navigation
+
+- **Day:** Select an event for its details. With the day panel or event list focused, press **left/right** to move between days.
+- **Week:** Select a date and browse its events; left/right from the day panel or event list moves between days.
+- **Month:** Move through the grid and press **OK** on a date to open its day.
+- **Agenda view:** Open **Settings > View > Agenda view** to open the agenda or make it the default view. Configure 0–30 days of history and 1–60 days ahead.
+- Use the top navigation buttons to switch views or open **Settings**. Press **\*** to return to today, or **#** to reach the top navigation.
+
+### Themes and view settings
+
+Choose **Settings > View > Theme** for dark and light palettes including Ice, Stormtrooper, SicEm, Ember, and Miami. Changes apply immediately. Local and iCal event markers use theme-matched colors; Google-provided calendar colors are preserved when available. Palette colors can repeat.
+
+The View menu also groups agenda options and independent Google and iCal visibility settings. Hiding a source in the view does **not** disable its sync or notifications.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/view-settings.png" width="150" alt="View settings menu"><br>View settings</td>
+    <td align="center"><img src="docs/images/theme-choices.png" width="150" alt="Theme selection list"><br>Theme choices</td>
+  </tr>
+</table>
+
+## Calendar sources
+
+| Source | Create and edit on the phone? | Sync |
+| --- | --- | --- |
+| [iCalendar feed](#icalendar-feeds) | No; feeds are read-only | Periodic or manual refresh |
+| [Google Calendar](#google-calendar) | Yes, for writable calendars | Google Calendar API |
+| [Device calendar](#device-calendars) | Yes | Stored locally; export to transfer |
+
+### iCalendar feeds
+
+Use an iCal subscription URL from your calendar provider; no Google account or Google services are needed.
 
 1. Open **Settings > Calendars > Manage feeds**.
-2. Choose **Add** and enter an optional calendar name and feed URL.
-3. Use **Edit** to change or remove a feed, select a feed to enable or disable it, or use **Sync** to refresh enabled feeds.
+2. Choose **Add**, enter the feed URL and, optionally, a name.
+3. Select a feed to enable or disable it; use **Edit** to change or remove it, or **Sync** to refresh enabled feeds.
+4. Set the background refresh interval between 15 minutes and 24 hours, or turn automatic checks off.
 
-`webcal://` and `webcals://` URLs are normalized to HTTPS. Invalid URLs, unsupported schemes, network/HTTP failures, invalid iCalendar responses, and parser failures are reported in the feed status area.
+`http://`, `https://`, `webcal://`, and `webcals://` URLs are supported; `webcal` and `webcals` are normalized to HTTPS. Feed status reports invalid URLs, network/HTTP errors, invalid responses, and parsing failures. Cached events remain available after a failed refresh, and the next scheduled check retries it.
 
-Background checks are scheduled by Android and may be delayed by battery or network restrictions. Failed checks leave cached events intact and are logged; the next scheduled check retries them. The schedule persists across reboots. Open the updated app once after installation to enable checks for existing feeds.
+Android schedules background checks, so battery and network restrictions can delay them. The schedule persists across reboots; open the updated app once after installation to enable checks for existing feeds.
 
-### Alerts
+Feeds are **read-only**: changes made on the phone do not write back to the provider. To add events to a shared iCloud/iCal calendar, use the [iCal workaround](#ical-workaround-for-shared-calendars). The parser supports timed and all-day events, IANA/fixed-offset/UTC time zones, and daily, weekly, monthly, and yearly recurrence expansion.
 
-Feed alerts are enabled by default and can be changed individually under **Settings > Calendars > Notifications > Feed alerts**. A feed event's supported `VALARM` triggers take precedence; otherwise, timed events alert 10 minutes before, and all-day events alert at 6 PM the previous day. Relative start/end triggers, absolute date-time triggers, and repeated alarms are supported. Unsupported triggers are logged and do not receive a default alert.
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/calendars.png" width="150" alt="Calendar settings"><br>Calendar settings</td>
+    <td align="center"><img src="docs/images/add-feed.png" width="150" alt="Add iCalendar feed form"><br>Add a feed</td>
+  </tr>
+</table>
 
-Feed alarms are scheduled from cached events up to 60 days ahead and restored after reboot. Refresh the feed or open the app to schedule later events, especially if automatic sync is off. Google popup reminders use the event's overrides or calendar defaults and are refreshed when the app loads or an event is saved. Google reminder updates require network access; on Android 15 and later, open the app after reboot to restore them. Android notification permission, exact-alarm permission, battery restrictions, and device settings can affect delivery; when exact alarms are unavailable, reminders may arrive late.
+### Google Calendar
 
-After an iCalendar feed refresh, newly added event IDs generate a notification when the app is not visible and feed alerts are enabled. The first successful refresh establishes a baseline without notifying. Edits to existing events do not generate new-event notifications. This currently applies to iCalendar feeds, not Google Calendar.
+Google is optional; the app communicates with the Calendar REST API without Google Play Services. To connect an account, open **Settings > Calendars > Google > Google setup** and follow the setup flow. For credentials and authorization details, see:
 
-After upgrading from an earlier version, reboot and reopen the app to clear any Google reminders scheduled by the old version.
+- [Google OAuth setup](https://github.com/jevdemon/flip2calendar/blob/main/README.md#google-oauth-setup-required)
+- [How OAuth works on AOSP](https://github.com/jevdemon/flip2calendar#how-oauth-works-on-aosp)
 
-## Device calendars
+Create and edit events in calendars where your account has write access. Google event reminders use event overrides or calendar defaults; Google calendar colors are retained when provided. Manage display visibility under **Settings > View > Google Calendar**.
 
-The Device calendar works offline and needs no Google account. In **Settings > Calendars > Manage feeds > Device calendars**, add or rename local calendars, or delete an added calendar and its events. Select a device calendar when creating an event. Local events support reminders, emoji tags, and weekly, monthly, or yearly recurrence; a single recurring occurrence can be edited or deleted without changing the others.
+### Device calendars
 
-Export a local calendar from its menu, or choose **Share > Export .ics** in event details. Emoji tags appear before exported event titles. For a recurring local event, choose one occurrence or the entire series. After saving a file, the app offers to delete the exported local events only with confirmation. Sharing cannot confirm delivery, and a canceled or unconfirmed share keeps the events. Verify the file on the other device before deleting. Timed device events use floating local time.
+The built-in Device calendar works offline, without an account. Open **Settings > Calendars > Manage feeds > Device calendars** to add or rename calendars, export one, or delete an added calendar and its events.
 
-Choose **Share file with more apps** to try messaging apps that accept generic file attachments; availability and delivery depend on the app and carrier. **Share calendar text** and **Text message** send the iCalendar contents as text, not an importable file attachment, and long calendars may require many messages. To send a file instead, save the `.ics` file and attach it in a compatible app. Android Bluetooth file transfer can remain available in the share sheet, but iPhone AirDrop is for Apple devices and is not ordinary Android Bluetooth file transfer.
+Use **+New**, choose a device calendar, enter event details, and press **Save**. Local events support reminders, emoji tags, and weekly, monthly, or yearly recurrence. A single recurring occurrence can be edited or deleted without changing the others. Timed device events use floating local time.
+
+Device calendars live in the app on this phone: they do not automatically sync. **Uninstalling or clearing app data can remove them.** Export important events before doing either. A live subscription link for a device calendar is not included.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/event-editor.png" width="150" alt="New event editor"><br>Create an event</td>
+    <td align="center"><img src="docs/images/share-event.png" width="150" alt="Event sharing options"><br>Share an event</td>
+  </tr>
+</table>
+
+## Notifications and reminders
+
+Open **Settings > Calendars > Notifications > Feed alerts** to control alerts for individual iCal feeds. Feed alerts are on by default:
+
+- Supported event `VALARM` triggers take precedence. Without one, timed events alert 10 minutes before, and all-day events at 6 PM the previous day.
+- Relative start/end triggers, absolute date-time triggers, and repeated alarms are supported. Unsupported triggers are logged and do not receive a default alert.
+- Feed alarms are scheduled from cached events up to 60 days ahead and restored after reboot. Refresh the feed or open the app to schedule later events, especially if automatic sync is off.
+- After a refresh, newly added feed event IDs can generate a notification when the app is not visible and feed alerts are enabled. The first successful refresh establishes a baseline without notifying; edits to existing events do not count as new events. This notification applies to iCal feeds, not Google Calendar.
+
+Google popup reminders are refreshed when the app loads or an event is saved and need network access. On Android 15 and later, open the app after reboot to restore them. After upgrading from an earlier version, reboot and reopen the app to clear Google reminders scheduled by the old version.
+
+Android notification and exact-alarm permissions, battery restrictions, and device settings can affect delivery. Reminders may arrive late when exact alarms are unavailable.
+
+## Import and export
+
+**Settings > Import / Export** contains file and LocalSend import options, export guidance, and the iCal workaround. You can also export an individual event from its details or a whole device calendar from its calendar menu.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/import-export.png" width="150" alt="Import and export settings"><br>Import / Export</td>
+    <td align="center"><img src="docs/images/localsend.png" width="150" alt="LocalSend sharing options"><br>LocalSend</td>
+  </tr>
+</table>
+
+### Send an event or calendar
+
+1. Select an event and choose **Share > Export .ics**, or open **Settings > Calendars > Manage feeds > Device calendars** and choose a calendar's export option.
+2. For a recurring local event, choose a single occurrence or the whole series. Emoji tags appear before exported event titles.
+3. Choose LocalSend, save a file, or try a compatible sharing app.
+4. Verify the file arrives and can be imported before removing local events. Saving or a successful transfer can offer a deletion prompt; the app never deletes the events automatically. Canceling or an unconfirmed share keeps them.
+
+**Share file with more apps** may offer messaging or Bluetooth apps that accept attachments; availability and delivery depend on the app and carrier. **Share calendar text** and **Text message** send calendar contents as text, not an `.ics` attachment; long calendars may require many messages. To send a file instead, save it and attach it in a compatible app. Android Bluetooth file transfer may work with Android devices, but iPhone AirDrop is not ordinary Android Bluetooth file transfer.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/confirm-remove.png" width="150" alt="Confirmation before removing exported local events"><br>Deletion requires confirmation</td>
+  </tr>
+</table>
 
 ### LocalSend
 
-The app can send exported events and device calendars to a LocalSend receiver without installing another app on the Flip 2. Install and open LocalSend on the receiving device, such as an iPhone, and connect both devices to the same Wi-Fi. Choose **Export .ics > LocalSend**. To find nearby devices, start searching on the Flip 2, then open the receiver's **Send** tab and tap refresh. Alternatively, enter the receiver's IPv4 address (and port if not the default 53317), shown in LocalSend's receive information. Accept the transfer on the receiving device and import the received `.ics` file in a compatible calendar app.
+Sending and receiving are built into flipcal2; **no additional APK is needed on the flip phone**. Install and open [LocalSend](https://localsend.org/) on the other device, such as an iPhone, and connect both devices to the same Wi-Fi.
 
-Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: check the receiver's name and IP before sending private information, especially on shared networks. The receiver certificate is pinned for the transfer, but initial discovery does not prove the device's identity. Local networks may block discovery or connections; manual IP entry can help when multicast is blocked. Canceled, rejected, or failed transfers keep local events. After a successful transfer the app offers, but never automatically performs, deletion; confirm the file is usable on the receiver first.
+1. On the flip phone, export an event or device calendar and choose **LocalSend**.
+2. Start searching on the phone. On the receiver, open LocalSend's **Send** tab and tap refresh to help discovery. Alternatively, enter the receiver's IPv4 address and port (default `53317`) shown in its LocalSend receive information.
+3. Check the recipient, accept the transfer on the receiving device, and import the received `.ics` file in a compatible calendar app. Confirm that the event appears in the intended calendar.
+4. Only then decide whether to confirm the optional removal of the local events.
 
-### Importing calendars
+Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: check the receiver's name and IP before sending private information, especially on shared networks. The receiver certificate is pinned for the transfer, but initial discovery does not prove device identity. Networks can block discovery or connections; manual IP entry can help when multicast is blocked. Canceled, rejected, or failed transfers keep local events.
 
-Choose **Settings > Import / Export** to select an `.ics` file or receive one over LocalSend while the receive screen is open. Pick a device calendar and approve the import. Imports create new local copies; importing the same file twice creates duplicates. The same page includes an **iCal workaround** guide for moving local events to a shared source calendar.
+### iCal workaround for shared calendars
 
-The device calendar cannot represent every iCalendar feature. Import rejects unsupported recurrence rules, multi-day events, and other unsupported timing details rather than converting those features. LocalSend requires both devices on the same local network; accept transfers only from devices you trust.
+iCal subscriptions are read-only, so flipcal2 cannot directly write new events back to iCloud or another iCal provider. This workaround is for those feeds, not for writable Google calendars:
 
-Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
+1. Create the event in a **device calendar** on the flip phone.
+2. Share the individual event, or export the whole device calendar, as an `.ics` file using LocalSend or another available file-sharing method.
+3. On your iPhone or other device, open the file in a compatible calendar app and import it into the intended shared calendar. The receiving app and provider determine whether that import is supported.
+4. Confirm the event appears in the shared source calendar and syncs as expected. Only then confirm the optional deletion of the local copy on the flip phone.
+
+### Import an `.ics` file
+
+1. Open **Settings > Import / Export**.
+2. Choose **Import from file** and select an `.ics` file with the device's file manager, or choose **Receive via LocalSend** and keep the receive screen open for the transfer.
+3. Pick a device calendar and confirm the import.
+
+Imports create local copies; importing the same file twice creates duplicates. Unsupported recurrence rules, multi-day events, and other unsupported timing details are rejected rather than silently converted. LocalSend devices must be on the same local network; accept transfers only from devices you trust.
 
 ## App updates
 
-Press **Settings > Updates > Check for updates** for stable releases, or hold that control to check for beta releases. View the installed version's notes with **Installed changelog**; when an update is available, use **Update changelog** or the left soft key for its notes. Viewing release notes requires an internet connection. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
+Open **Settings > Updates > Check for updates** for stable releases, or hold the control to check for beta releases. View the current version's notes with **Installed changelog**. When an update is available, choose **Update changelog** or use the left soft key for its notes.
 
-The app's original Google/Android behavior remains available; see the [upstream README](https://github.com/jevdemon/flip2calendar#readme) for general usage and device guidance.
+<img src="docs/images/updates.png" width="150" alt="Updates settings screen">
 
-## Google Calendar setup
-
-Google OAuth is optional for this fork. Remote iCalendar feeds do not require a Google account or Google services.
-
-For Google Calendar credentials and OAuth setup, use the original project's setup guide:
-
-- [Google OAuth setup in jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar/blob/main/README.md#google-oauth-setup-required)
-- [How OAuth works on AOSP](https://github.com/jevdemon/flip2calendar#how-oauth-works-on-aosp)
-
-Google setup instructions in this fork are intentionally kept brief to avoid duplicating upstream documentation.
-
-## Installation
-
-Download the APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
-
-```text
-adb install -r app-debug.apk
-```
-
-Enable **Install from unknown sources** if required by the device.
+Release notes require internet access. Beta checks only offer newer, versioned prereleases. Android still requires confirmation and permission to install APKs; replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
 
 ## Build from source
 
-Requirements:
-
-- Android Studio or a compatible Android SDK toolchain
-- Android SDK Platform 36
-- JDK 17
-- Android API 29 or newer on the target device
-
-Clone this fork and build:
+Requirements: JDK 17, Android Studio or a compatible Android SDK toolchain, Android SDK Platform 36, and an Android API 29+ target device. Google credentials are only needed for the optional Google integration.
 
 ```text
 git clone https://github.com/walleye001/flip2calendar.git
@@ -109,18 +210,10 @@ cd flip2calendar
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Google credentials are only needed for the optional Google Calendar integration.
+On Windows, use `gradlew.bat assembleDebug` instead. For device compatibility, jailbreak guidance, troubleshooting, and upstream architecture, see the [original project](https://github.com/jevdemon/flip2calendar).
 
-## Project background
+## Contributing and license
 
-The original project was built for a jailbroken TCL Flip 2 running AOSP 11 and targets fully D-pad-navigable devices without Google Play Services or a WebView dependency. This fork retains that Android 10+ device direction unless noted otherwise.
-
-For device compatibility, jailbreak guidance, screenshots, troubleshooting, and upstream architecture details, refer to the [original repository](https://github.com/jevdemon/flip2calendar).
-
-## Contributing
-
-Issues and pull requests for fork-specific changes should be directed to [walleye001/flip2calendar](https://github.com/walleye001/flip2calendar). Upstream bug reports and fixes may also be useful to the original repository.
-
-## License
+Please direct fork-specific issues and pull requests to [walleye001/flip2calendar](https://github.com/walleye001/flip2calendar). Upstream bug reports and fixes may also be useful to the original project.
 
 MIT — see [LICENSE](LICENSE). This fork preserves the original project's copyright and license notice; third-party dependency licenses apply separately.
