@@ -49,19 +49,17 @@ Export a local calendar from its menu, or choose **Share > Export .ics** in even
 
 Choose **Share file with more apps** to try messaging apps that accept generic file attachments; availability and delivery depend on the app and carrier. **Share calendar text** and **Text message** send the iCalendar contents as text, not an importable file attachment, and long calendars may require many messages. To send a file instead, save the `.ics` file and attach it in a compatible app. Android Bluetooth file transfer can remain available in the share sheet, but iPhone AirDrop is for Apple devices and is not ordinary Android Bluetooth file transfer.
 
-### LocalSend beta
+### LocalSend
 
 The app can send exported events and device calendars to a LocalSend receiver without installing another app on the Flip 2. Install and open LocalSend on the receiving device, such as an iPhone, and connect both devices to the same Wi-Fi. Choose **Export .ics > LocalSend**. To find nearby devices, start searching on the Flip 2, then open the receiver's **Send** tab and tap refresh. Alternatively, enter the receiver's IPv4 address (and port if not the default 53317), shown in LocalSend's receive information. Accept the transfer on the receiving device and import the received `.ics` file in a compatible calendar app.
 
 Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: check the receiver's name and IP before sending private information, especially on shared networks. The receiver certificate is pinned for the transfer, but initial discovery does not prove the device's identity. Local networks may block discovery or connections; manual IP entry can help when multicast is blocked. Canceled, rejected, or failed transfers keep local events. After a successful transfer the app offers, but never automatically performs, deletion; confirm the file is usable on the receiver first.
 
-The second beta replaces the first beta's LocalSend device identity to fix Android 11 TLS signing. A receiver may show flipcal2 as a new device and require you to accept it again.
-
 ### Importing calendars
 
 Choose **Settings > Import** to select an `.ics` file or receive one over LocalSend while the receive screen is open. Pick a device calendar and approve the import. Imports create new local copies; importing the same file twice creates duplicates.
 
-The device calendar cannot represent every iCalendar feature. Import rejects unsupported recurrence rules, multi-day events, and other unsupported timing details rather than converting those features. LocalSend receive is experimental and requires both devices on the same local network; accept transfers only from devices you trust.
+The device calendar cannot represent every iCalendar feature. Import rejects unsupported recurrence rules, multi-day events, and other unsupported timing details rather than converting those features. LocalSend requires both devices on the same local network; accept transfers only from devices you trust.
 
 Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
 
@@ -84,10 +82,10 @@ Google setup instructions in this fork are intentionally kept brief to avoid dup
 
 ## Installation
 
-Download a test APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
+Download the APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
 
 ```text
-adb install -r flip2calendar-v1.9.1.apk
+adb install -r app-debug.apk
 ```
 
 Enable **Install from unknown sources** if required by the device.
