@@ -23,6 +23,13 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 
+internal fun installedChangelog(fetch: (String) -> JSONObject): String {
+    val tag = BuildConfig.FORK_RELEASE_TAG
+    val release = fetch("https://api.github.com/repos/walleye001/flip2calendar/releases/tags/${android.net.Uri.encode(tag)}")
+    check(release.optString("tag_name") == tag) { "Installed release does not match $tag" }
+    return if (release.isNull("body")) "" else release.getString("body")
+}
+
 class OptionsActivity : AppCompatActivity() {
 
     companion object {
@@ -110,6 +117,8 @@ class OptionsActivity : AppCompatActivity() {
             checkForUpdate(beta = true)
             true
         }
+        findViewById<Button>(R.id.btnUpdateChangelog).setOnClickListener { showAvailableChangelog() }
+        findViewById<Button>(R.id.btnInstalledChangelog).setOnClickListener { showInstalledChangelog() }
         val history = findViewById<TextView>(R.id.tvHistoryCount)
         val sync = findViewById<Spinner>(R.id.spinnerSync)
         val theme = findViewById<Spinner>(R.id.spinnerTheme)
@@ -294,21 +303,46 @@ class OptionsActivity : AppCompatActivity() {
 
     private fun updateSoftKeys() {
         val hasNotes = currentPage == R.id.settingsUpdates && availableTag != null
-        softKeys.set(if (hasNotes) "Changelog" else "", { if (hasNotes) showChangelog() }, "Back", { goBack() })
+        findViewById<View>(R.id.btnUpdateChangelog).visibility = if (availableTag != null) View.VISIBLE else View.GONE
+        softKeys.set(if (hasNotes) "Changelog" else "", { if (hasNotes) showAvailableChangelog() }, "Back", { goBack() })
     }
 
-    private fun showChangelog() {
+    private fun showAvailableChangelog() {
+        val tag = availableTag ?: return
+        showChangelog(tag, releaseNotes)
+    }
+
+    private fun showInstalledChangelog() {
+        val button = findViewById<Button>(R.id.btnInstalledChangelog)
+        button.isEnabled = false
+        button.text = "Loading changelog..."
+        scope.launch {
+            try {
+                val notes = withContext(Dispatchers.IO) { installedChangelog(::fetchRelease) }
+                showChangelog(BuildConfig.FORK_RELEASE_TAG, notes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@OptionsActivity, "Changelog unavailable: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                button.isEnabled = true
+                button.text = "Installed changelog  ›"
+            }
+        }
+    }
+
+    private fun showChangelog(tag: String, notes: String?) {
         val scroll = ScrollView(this).apply {
             isFocusable = true
             addView(TextView(context).apply {
-                text = releaseNotes?.takeIf { it.isNotBlank() } ?: "No release notes provided."
+                text = notes?.takeIf { it.isNotBlank() } ?: "No release notes provided."
                 textSize = 16f
                 val padding = (16 * resources.displayMetrics.density).toInt()
                 setPadding(padding, padding, padding, padding)
             })
         }
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("${availableTag.orEmpty()} changelog")
+            .setTitle("$tag changelog")
             .setView(scroll).setPositiveButton("Close", null)
             .create().showWithDpadFocusHighlight()
         scroll.requestFocus()
@@ -393,7 +427,7 @@ class OptionsActivity : AppCompatActivity() {
             .create()
         dialog.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
-                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) showChangelog()
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) showAvailableChangelog()
                 true
             } else false
         }

@@ -20,7 +20,6 @@
         <item name="calendarSurface">#000000</item>
         <item name="calendarToolbarSurface">#453D00</item>
         <item name="calendarListSelector">@drawable/list_item_selector_high_contrast</item>
-        <item name="calendarDropdownSelector">@drawable/list_item_selector_high_contrast</item>
         <item name="colorAccent">#FFFF00</item>
         <item name="colorPrimary">#D5C000</item>
         <item name="colorControlActivated">#FFFF00</item>
@@ -40,7 +39,6 @@
         <item name="calendarSurface">#27172E</item>
         <item name="calendarToolbarSurface">#51305F</item>
         <item name="calendarListSelector">@drawable/list_item_selector_plum</item>
-        <item name="calendarDropdownSelector">@drawable/list_item_selector_plum</item>
         <item name="colorAccent">#E3B2FF</item>
         <item name="colorPrimary">#51305F</item>
         <item name="colorControlActivated">#E3B2FF</item>
@@ -65,7 +63,6 @@
         <item name="calendarToolbarSurface">#403830</item>
         <item name="calendarSelection">@color/studio_selection</item>
         <item name="calendarListSelector">@drawable/list_item_selector_studio</item>
-        <item name="calendarDropdownSelector">@drawable/list_item_selector_studio</item>
         <item name="colorPrimary">#D18E53</item>
         <item name="colorAccent">#FFBE75</item>
         <item name="android:statusBarColor">#403830</item>
@@ -75,7 +72,6 @@
         <item name="calendarToolbarSurface">#204335</item>
         <item name="calendarSelection">@color/forest_selection</item>
         <item name="calendarListSelector">@drawable/list_item_selector_forest</item>
-        <item name="calendarDropdownSelector">@drawable/list_item_selector_forest</item>
         <item name="colorPrimary">#68B887</item>
         <item name="colorAccent">#A5E8B9</item>
         <item name="android:statusBarColor">#204335</item>
@@ -85,7 +81,6 @@
         <item name="calendarToolbarSurface">#273B59</item>
         <item name="calendarSelection">@color/midnight_selection</item>
         <item name="calendarListSelector">@drawable/list_item_selector_midnight</item>
-        <item name="calendarDropdownSelector">@drawable/list_item_selector_midnight</item>
         <item name="colorPrimary">#729ED7</item>
         <item name="colorAccent">#B3D2FF</item>
         <item name="android:statusBarColor">#273B59</item>
@@ -95,7 +90,6 @@
         <item name="calendarToolbarSurface">#4C2B50</item>
         <item name="calendarSelection">@color/synthwave_selection</item>
         <item name="calendarListSelector">@drawable/list_item_selector_synthwave</item>
-        <item name="calendarDropdownSelector">@drawable/list_item_selector_synthwave</item>
         <item name="colorPrimary">#C879BB</item>
         <item name="colorAccent">#FFB6E3</item>
         <item name="android:statusBarColor">#4C2B50</item>
@@ -119,6 +113,10 @@
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">8dp</item>
         <item name="android:layout_marginBottom">6dp</item>
+    </style>
+
+    <style name="CalendarViewMenuRow" parent="CalendarMenuRow">
+        <item name="android:layout_marginBottom">10dp</item>
     </style>
 
     <style name="CalendarToolbarItem">

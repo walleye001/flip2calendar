@@ -26,12 +26,13 @@
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp" />
-            <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="48dp" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAgendaSettings" style="@style/CalendarMenuRow"
+            <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="48dp"
+                android:layout_marginBottom="12dp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAgendaSettings" style="@style/CalendarViewMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Agenda view  ›" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnGoogleView" style="@style/CalendarMenuRow"
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnGoogleView" style="@style/CalendarViewMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Google Calendar  ›" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIcalView" style="@style/CalendarMenuRow"
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIcalView" style="@style/CalendarViewMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="iCal feeds  ›" />
             <Switch android:id="@+id/switchHideFuture" android:layout_width="match_parent"
                 android:layout_height="48dp" android:text="Hide future events" android:textColor="#FFFFFF" android:textSize="16sp" />
@@ -110,8 +111,14 @@
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCheckUpdates" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Check for updates" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnUpdateChangelog" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Update changelog  ›" android:visibility="gone" />
             <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnInstalledChangelog" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:text="Installed changelog  ›" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsImportExport" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
@@ -137,8 +144,15 @@
         <LinearLayout android:id="@+id/settingsAbout" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="flipcal2 is a small-screen, D-pad calendar with local calendars, iCal feeds and optional Google Calendar.&#10;&#10;Based on the calendar app by jevdemon; maintained by walleye001. LocalSend compatibility uses its open protocol.&#10;&#10;MIT license; third-party licenses apply."
+                android:text="flipcal2 is a small-screen, D-pad calendar with local calendars, iCal feeds and optional Google Calendar.&#10;&#10;Based on the calendar app by jevdemon. LocalSend compatibility uses its open protocol.&#10;&#10;MIT license; third-party licenses apply."
                 android:textColor="#FFFFFF" android:textSize="16sp" />
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <ImageView android:id="@+id/imgWalleye" android:layout_width="40dp" android:layout_height="20dp"
+                    android:contentDescription="Walleye fish" android:src="@drawable/walleye" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp" android:text="walleye001" android:textColor="#FFFFFF" android:textSize="16sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

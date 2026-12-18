@@ -66,7 +66,7 @@ Device calendars are stored in the app on this phone and are not automatically s
 
 ## App updates
 
-Press **Settings > Updates > Check for updates** for stable releases, or hold that control to check for beta releases. When an update is available, press the left soft key for its scrollable changelog. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
+Press **Settings > Updates > Check for updates** for stable releases, or hold that control to check for beta releases. View the installed version's notes with **Installed changelog**; when an update is available, use **Update changelog** or the left soft key for its notes. Viewing release notes requires an internet connection. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
 
 The app's original Google/Android behavior remains available; see the [upstream README](https://github.com/jevdemon/flip2calendar#readme) for general usage and device guidance.
 

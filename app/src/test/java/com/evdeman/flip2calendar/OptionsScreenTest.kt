@@ -11,18 +11,24 @@ import android.widget.ScrollView
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.json.JSONObject
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], qualifiers = "w240dp-h320dp")
@@ -167,6 +173,8 @@ class OptionsScreenTest {
         val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
         val activity = controller.get()
         activity.findViewById<Button>(R.id.btnUpdateSettings).performClick()
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.btnUpdateChangelog).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btnInstalledChangelog).visibility)
         val notes = (1..80).joinToString("\n") { "Change $it" }
         activity.presentAvailableUpdate("v3.0", "https://example.test/update.apk", notes, false)
         val prompt = org.robolectric.shadows.ShadowDialog.getLatestDialog() as AlertDialog
@@ -176,6 +184,11 @@ class OptionsScreenTest {
         fromPrompt.dismiss()
         prompt.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
         assertEquals("v3.0 available", activity.findViewById<TextView>(R.id.tvUpdateStatus).text.toString())
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btnUpdateChangelog).visibility)
+        activity.findViewById<Button>(R.id.btnUpdateChangelog).performClick()
+        val fromButton = org.robolectric.shadows.ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(fromButton.isShowing)
+        fromButton.dismiss()
         activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SOFT_LEFT))
         val changelog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as AlertDialog
         fun findScroll(view: View): ScrollView? {
@@ -190,6 +203,90 @@ class OptionsScreenTest {
         assertTrue(findScroll(changelog.window!!.decorView) != null)
         changelog.dismiss()
         controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun installedChangelogUsesInstalledReleaseAndRejectsMismatches() {
+        var requested = ""
+        val notes = installedChangelog { url ->
+            requested = url
+            JSONObject().put("tag_name", BuildConfig.FORK_RELEASE_TAG).put("body", "Installed notes")
+        }
+        assertTrue(requested.endsWith("/releases/tags/${BuildConfig.FORK_RELEASE_TAG}"))
+        assertEquals("Installed notes", notes)
+        assertEquals("", installedChangelog {
+            JSONObject().put("tag_name", BuildConfig.FORK_RELEASE_TAG).put("body", JSONObject.NULL)
+        })
+        assertThrows(IllegalStateException::class.java) {
+            installedChangelog { JSONObject().put("tag_name", "v3.0").put("body", "Update notes") }
+        }
+    }
+
+    @Test
+    fun viewSettingsHaveBreathingRoomOnSmallScreen() {
+        val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val activity = controller.get()
+        activity.findViewById<Button>(R.id.btnViewSettings).performClick()
+        val root = activity.findViewById<View>(android.R.id.content)
+        val density = activity.resources.displayMetrics.density
+        val width = (240 * density).toInt()
+        val height = (320 * density).toInt()
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, width, height)
+        val spinner = activity.findViewById<View>(R.id.spinnerTheme)
+        val agenda = activity.findViewById<View>(R.id.btnAgendaSettings)
+        val google = activity.findViewById<View>(R.id.btnGoogleView)
+        val ical = activity.findViewById<View>(R.id.btnIcalView)
+        assertTrue(agenda.top - spinner.bottom >= 12 * density)
+        assertTrue(google.top - agenda.bottom >= 10 * density)
+        assertTrue(ical.top - google.bottom >= 10 * density)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun dropdownSelectionKeepsContentsVisibleInEveryTheme() {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        for (index in 0..7) {
+            prefs.edit().putInt(CalendarSettings.KEY_THEME, index).commit()
+            val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+            val activity = controller.get()
+            val attr = TypedValue()
+            assertTrue(activity.theme.resolveAttribute(R.attr.calendarDropdownSelector, attr, true))
+            val selector = androidx.core.content.ContextCompat.getDrawable(activity, attr.resourceId) as StateListDrawable
+            for (state in listOf(android.R.attr.state_focused, android.R.attr.state_selected, android.R.attr.state_pressed)) {
+                selector.state = intArrayOf(state)
+                assertEquals(Color.TRANSPARENT, (selector.current as GradientDrawable).color!!.defaultColor)
+            }
+            val style = TypedValue()
+            assertTrue(activity.theme.resolveAttribute(android.R.attr.dropDownListViewStyle, style, true))
+            val listStyle = activity.obtainStyledAttributes(style.resourceId,
+                intArrayOf(android.R.attr.listSelector, android.R.attr.drawSelectorOnTop))
+            assertEquals(attr.resourceId, listStyle.getResourceId(0, 0))
+            assertTrue(listStyle.getBoolean(1, false))
+            listStyle.recycle()
+            controller.pause().stop().destroy()
+        }
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val selector = main.get().findViewById<android.widget.GridView>(R.id.monthGrid).selector as StateListDrawable
+        selector.state = intArrayOf(android.R.attr.state_focused)
+        assertEquals(Color.TRANSPARENT, (selector.current as GradientDrawable).color!!.defaultColor)
+        main.pause().stop().destroy()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun dropdownFocusDrawsBorderWithoutCoveringContent() {
+        val selector = androidx.core.content.ContextCompat.getDrawable(
+            RuntimeEnvironment.getApplication(), R.drawable.dropdown_item_selector
+        )!!
+        selector.state = intArrayOf(android.R.attr.state_focused)
+        selector.setBounds(0, 0, 48, 48)
+        val bitmap = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
+        selector.draw(Canvas(bitmap))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(24, 24))
+        assertTrue(Color.alpha(bitmap.getPixel(24, 0)) > 0)
     }
 
     @Test
