@@ -43,10 +43,10 @@ class IcsFeedManagerActivity : AppCompatActivity() {
             scope.launch {
                 try {
                     status.text = "Fetching..."
-                    val ics = withContext(Dispatchers.IO) { repository.refresh(feed) }
-                    IcsParser.parse(ics, feed.name)
+                    withContext(Dispatchers.IO) { repository.refresh(feed) }
                     val feeds = repository.feeds() + feed
                     repository.save(feeds)
+                    IcsFeedRefreshService.updateSchedule(this@IcsFeedManagerActivity)
                     status.text = "Feed added"
                     url.text.clear()
                     name.text.clear()
@@ -82,6 +82,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 .setNegativeButton("Close", null)
                 .setNeutralButton("Remove") { _, _ ->
                     repository.save(feeds.filterNot { it.id == feed.id })
+                    IcsFeedRefreshService.updateSchedule(this)
                     refreshList(list)
                     setResult(RESULT_OK)
                 }.show()

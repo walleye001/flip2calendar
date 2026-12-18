@@ -7,7 +7,7 @@ The remote iCalendar changes described below are independent modifications and a
 
 - Subscribe to read-only remote iCalendar feeds without Google credentials or Google services.
 - Supports `http://`, `https://`, `webcal://`, and `webcals://` feed URLs.
-- Add, remove, and manually refresh feeds.
+- Add, remove, and manually refresh feeds; enabled feeds are also checked in the background about once an hour when a network is available.
 - Cached feed events remain available if a later refresh fails.
 - Remote events are displayed in the existing calendar and marked read-only.
 - Basic timed/all-day parsing, IANA/fixed-offset/UTC time zones, and daily/weekly/monthly/yearly recurrence expansion are supported.
@@ -22,6 +22,10 @@ Current fork releases: [walleye001/flip2calendar releases](https://github.com/wa
 3. Add or refresh the feed.
 
 `webcal://` and `webcals://` URLs are normalized to HTTPS. Invalid URLs, unsupported schemes, network/HTTP failures, invalid iCalendar responses, and parser failures are reported in the feed status area.
+
+Background checks are scheduled by Android and may be delayed by battery or network restrictions. Failed checks leave cached events intact and are logged; the next scheduled check retries them. The schedule persists across reboots. Open the updated app once after installation to enable checks for existing feeds.
+
+If upgrading from an earlier APK under the same release tag, download and install the updated APK manually: the in-app update check compares release tags and will not detect a replacement APK.
 
 The app's original Google/Android behavior remains available; see the [upstream README](https://github.com/jevdemon/flip2calendar#readme) for general usage and device guidance.
 

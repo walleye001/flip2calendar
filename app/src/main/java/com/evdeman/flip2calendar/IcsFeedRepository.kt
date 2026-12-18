@@ -3,7 +3,6 @@ package com.evdeman.flip2calendar
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -66,13 +65,14 @@ class IcsFeedRepository(private val context: Context) {
         connection.readTimeout = 15_000
         connection.requestMethod = "GET"
         connection.instanceFollowRedirects = true
-        val code = connection.responseCode
-        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-        val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
         try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
             if (code !in 200..299) throw IcsFeedException("HTTP $code")
             if (!body.contains("BEGIN:VCALENDAR", ignoreCase = true))
                 throw IcsFeedException("Response is not an iCalendar feed")
+            IcsParser.parse(body, feed.name)
             cache(feed.id, body)
             return body
         } finally {
