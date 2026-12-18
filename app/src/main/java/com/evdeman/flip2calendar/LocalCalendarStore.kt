@@ -193,6 +193,26 @@ internal class LocalCalendarStore private constructor(context: Context) :
         else check(db.delete("events", "id=?", arrayOf(eventId)) == 1) { "Event not found" }
     }
 
+    fun deleteExported(snapshot: List<LocalEvent>, occurrence: LocalDate? = null) {
+        require(snapshot.isNotEmpty())
+        require(occurrence == null || snapshot.size == 1)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val current = events().associateBy { it.id }
+            check(snapshot.all { current[it.id] == it }) {
+                "Events changed since export; nothing was deleted"
+            }
+            for (event in snapshot) {
+                if (occurrence != null) exclude(db, event.id, occurrence)
+                else check(db.delete("events", "id=?", arrayOf(event.id)) == 1)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     private fun exclude(db: SQLiteDatabase, id: String, date: LocalDate) {
         db.insertWithOnConflict("exclusions", null, ContentValues().apply {
             put("event_id", id)

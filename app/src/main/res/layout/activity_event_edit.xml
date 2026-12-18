@@ -47,7 +47,7 @@
             android:id="@+id/etCustomTag"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="New tag name"
+            android:hint="Enter emoji"
             android:inputType="text"
             android:maxLength="64"
             android:textColor="#FFFFFF"
@@ -350,37 +350,33 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:layout_marginTop="28dp">
 
             <Button
                 android:id="@+id/btnSave"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
                 android:text="Save"
                 android:textColor="#FFFFFF"
                 android:textSize="20sp"
                 android:backgroundTint="#2a4a7a"
-                android:layout_marginEnd="4dp"/>
+                />
 
             <Button
                 android:id="@+id/btnDelete"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
                 android:text="Delete"
                 android:textColor="#FFFFFF"
                 android:textSize="20sp"
                 android:backgroundTint="#7a2a2a"
-                android:layout_marginEnd="4dp"
                 android:visibility="gone"/>
 
             <Button
                 android:id="@+id/btnCancel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
                 android:text="Back"
                 android:textColor="#FFFFFF"
                 android:textSize="20sp"

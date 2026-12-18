@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.KeyEvent
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
@@ -110,7 +111,8 @@ class EventEditActivity : AppCompatActivity() {
     private lateinit var spinnerTag: Spinner
     private lateinit var etCustomTag: EditText
     private lateinit var etCustomReminder: EditText
-    private var tagChoices = emptyList<String>()
+    private lateinit var softKeys: SoftKeyBar
+    private var tagChoices = emptyList<Pair<String, String>>()
     private var remindersLoaded = false
     private var initialReminderMinutes = emptyList<Int>()
     private val preservedReminders = mutableListOf<JSONObject>()
@@ -168,6 +170,8 @@ class EventEditActivity : AppCompatActivity() {
         spinnerTag = findViewById(R.id.spinnerTag)
         etCustomTag = findViewById(R.id.etCustomTag)
         etCustomReminder = findViewById(R.id.etCustomReminder)
+        softKeys = SoftKeyBar(this)
+        softKeys.set("Back", { finish() }, "Save", { btnSave.performClick() })
         etTitle.requestFocus()
 
         isNew = intent.getBooleanExtra(EXTRA_IS_NEW, true)
@@ -307,9 +311,18 @@ class EventEditActivity : AppCompatActivity() {
     private fun setupTags(current: String) {
         val saved = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
             .getStringSet(CUSTOM_TAGS, emptySet())?.sorted() ?: emptyList()
-        tagChoices = listOf("None", "Home", "Work") +
-            saved.filter { it != "Home" && it != "Work" && it != "None" } + "Add tag..."
-        spinnerTag.adapter = ArrayAdapter(this, R.layout.spinner_item, tagChoices).apply {
+        val normalized = when {
+            current.equals("Home", ignoreCase = true) -> "🏠"
+            current.equals("Work", ignoreCase = true) -> "💼"
+            else -> current
+        }
+        val known = EmojiTags.presets.map { it.second }.toSet()
+        val custom = (saved.filter(EmojiTags::isEmojiOnly) + listOf(normalized).filter(EmojiTags::isEmojiOnly))
+            .distinct().filter { it !in known }.map { "$it Custom" to it }
+        val legacy = if (normalized.isNotEmpty() && !EmojiTags.isEmojiOnly(normalized))
+            listOf("🏷️ Existing tag" to normalized) else emptyList()
+        tagChoices = EmojiTags.presets + custom + legacy + listOf("Add emoji..." to "")
+        spinnerTag.adapter = ArrayAdapter(this, R.layout.spinner_item, tagChoices.map { it.first }).apply {
             setDropDownViewResource(R.layout.spinner_item)
         }
         spinnerTag.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -318,11 +331,8 @@ class EventEditActivity : AppCompatActivity() {
             }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>) = Unit
         }
-        val index = tagChoices.indexOf(current)
-        if (current.isNotEmpty() && index < 0) {
-            etCustomTag.setText(current)
-            spinnerTag.setSelection(tagChoices.lastIndex)
-        } else spinnerTag.setSelection(if (current.isEmpty()) 0 else index)
+        val index = tagChoices.indexOfFirst { it.second == normalized }
+        spinnerTag.setSelection(if (index >= 0) index else 0)
     }
 
     private fun selectedReminderMinutes(): List<Int> {
@@ -474,11 +484,11 @@ class EventEditActivity : AppCompatActivity() {
         val selectedTag = when (spinnerTag.selectedItemPosition) {
             0 -> ""
             tagChoices.lastIndex -> etCustomTag.text.toString().trim()
-            else -> tagChoices[spinnerTag.selectedItemPosition]
+            else -> tagChoices[spinnerTag.selectedItemPosition].second
         }
         if (spinnerTag.selectedItemPosition == tagChoices.lastIndex &&
-            (selectedTag.isEmpty() || selectedTag == "None" || selectedTag == "Add tag...")) {
-            etCustomTag.error = "Enter a tag name"
+            !EmojiTags.isEmojiOnly(selectedTag)) {
+            etCustomTag.error = "Enter emoji only"
             etCustomTag.requestFocus()
             return
         }
@@ -596,7 +606,7 @@ class EventEditActivity : AppCompatActivity() {
                         }
                     }
                 }
-                if (selectedTag.isNotEmpty() && selectedTag !in listOf("Home", "Work")) {
+                if (EmojiTags.isEmojiOnly(selectedTag) && EmojiTags.presets.none { it.second == selectedTag }) {
                     val saved = prefs.getStringSet(CUSTOM_TAGS, emptySet())?.toSet() ?: emptySet()
                     prefs.edit().putStringSet(CUSTOM_TAGS, saved + selectedTag).apply()
                 }
@@ -645,7 +655,7 @@ class EventEditActivity : AppCompatActivity() {
             val shift = if (original != null && isRecurring && applyToAll && selectedOccurrence != null)
                 ChronoUnit.DAYS.between(selectedOccurrence, date) else 0
             LocalCalendarStore.get(this).save(event, singleOccurrence, shift)
-            if (tag.isNotEmpty() && tag !in listOf("Home", "Work")) {
+            if (EmojiTags.isEmojiOnly(tag) && EmojiTags.presets.none { it.second == tag }) {
                 val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
                 val saved = prefs.getStringSet(CUSTOM_TAGS, emptySet())?.toSet() ?: emptySet()
                 prefs.edit().putStringSet(CUSTOM_TAGS, saved + tag).apply()
@@ -805,4 +815,7 @@ class EventEditActivity : AppCompatActivity() {
         super.onDestroy()
         scope.cancel()
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        if (::softKeys.isInitialized && softKeys.dispatch(event)) true else super.dispatchKeyEvent(event)
 }

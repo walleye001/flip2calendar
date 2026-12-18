@@ -7,6 +7,7 @@
     android:background="#000000">
 
     <LinearLayout
+        android:id="@+id/mainTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/calendarSurface"
@@ -38,31 +39,55 @@
         android:focusable="false">
 
         <TextView
-            android:id="@+id/tvNewEvent"
+            android:id="@+id/tvDayView"
             style="@style/CalendarToolbarItem"
-            android:text="+ New"
-            android:nextFocusDown="@id/listView"/>
+            android:text="Day"
+            android:nextFocusDown="@id/dayPanel"/>
 
         <TextView
-            android:id="@+id/tvFeeds"
+            android:id="@+id/tvMonthView"
             style="@style/CalendarToolbarItem"
-            android:text="Feeds"
-            android:nextFocusDown="@id/listView" />
+            android:text="Month"
+            android:nextFocusDown="@id/dayPanel" />
+
+        <TextView
+            android:id="@+id/tvWeekView"
+            style="@style/CalendarToolbarItem"
+            android:text="Week"
+            android:nextFocusDown="@id/dayPanel" />
 
         <TextView
             android:id="@+id/tvOptions"
-            style="@style/CalendarToolbarItem"
-            android:text="Settings"
-            android:nextFocusDown="@id/listView" />
-
-        <TextView
-            android:id="@+id/tvViewToggle"
-            style="@style/CalendarToolbarItem"
-            android:text="Month"
-            android:contentDescription="Toggle month view, right soft key"
-            android:nextFocusDown="@id/listView" />
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_margin="2dp"
+            android:gravity="center"
+            android:background="?attr/calendarToolbarSurface"
+            android:text="⚙"
+            android:textSize="20sp"
+            android:textColor="#FFFFFF"
+            android:contentDescription="Settings"
+            android:focusable="true"
+            android:clickable="true"
+            android:nextFocusDown="@id/dayPanel" />
 
     </LinearLayout>
+
+    <LinearLayout android:id="@+id/dayPanel" android:layout_width="match_parent"
+        android:layout_height="40dp" android:orientation="horizontal" android:gravity="center_vertical"
+        android:focusable="true">
+        <Button android:id="@+id/btnPreviousDay" android:layout_width="44dp"
+            android:layout_height="40dp" android:minWidth="0dp" android:minHeight="0dp"
+            android:padding="0dp" android:text="‹" />
+        <TextView android:id="@+id/tvSelectedDate" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
+            android:textColor="#FFFFFF" android:textSize="16sp" />
+        <Button android:id="@+id/btnNextDay" android:layout_width="44dp"
+            android:layout_height="40dp" android:minWidth="0dp" android:minHeight="0dp"
+            android:padding="0dp" android:text="›" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/weekStrip" android:layout_width="match_parent"
+        android:layout_height="44dp" android:orientation="horizontal" android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/monthPanel"
@@ -85,7 +110,7 @@
         <LinearLayout android:id="@+id/monthWeekdays" android:layout_width="match_parent"
             android:layout_height="20dp" android:orientation="horizontal" />
         <GridView android:id="@+id/monthGrid" android:layout_width="match_parent"
-            android:layout_height="150dp" android:numColumns="7"
+            android:layout_height="96dp" android:numColumns="7"
             android:stretchMode="columnWidth" android:verticalSpacing="0dp"
             android:drawSelectorOnTop="true" android:listSelector="@drawable/dropdown_item_selector"
             android:focusable="true" />
@@ -113,6 +138,6 @@
         android:focusableInTouchMode="true"
         android:drawSelectorOnTop="false"
         android:listSelector="?attr/calendarListSelector"
-        android:nextFocusUp="@id/tvNewEvent"/>
+        android:nextFocusUp="@id/tvDayView"/>
 
 </LinearLayout>

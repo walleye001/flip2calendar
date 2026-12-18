@@ -8,11 +8,24 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="12dp">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        <TextView android:id="@+id/tvSettingsTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Settings" android:textColor="#FFFFFF" android:textSize="20sp"
             android:textStyle="bold" />
+        <LinearLayout android:id="@+id/settingsHome" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <Button android:id="@+id/btnAgenda" android:layout_width="match_parent"
+                android:layout_height="52dp" android:text="Agenda view" />
+            <Button android:id="@+id/btnViewSettings" android:layout_width="match_parent"
+                android:layout_height="52dp" android:text="View and appearance  ›" />
+            <Button android:id="@+id/btnFeedSettings" android:layout_width="match_parent"
+                android:layout_height="52dp" android:text="Calendars and feeds  ›" />
+            <Button android:id="@+id/btnConnectionSettings" android:layout_width="match_parent"
+                android:layout_height="52dp" android:text="Connections and updates  ›" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/settingsView" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="* Today   # Menu&#10;Right soft key: Month/List"
+            android:text="* Today   # Navigation&#10;Right soft key: Month/Day"
             android:textColor="#CCCCCC" android:textSize="13sp" />
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -56,7 +69,10 @@
             android:layout_marginTop="8dp" />
         <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent"
             android:layout_height="48dp" />
+        </LinearLayout>
 
+        <LinearLayout android:id="@+id/settingsFeeds" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Feeds and alerts" android:textColor="#AACCFF" android:textStyle="bold"
             android:textSize="16sp" android:layout_marginTop="16dp" />
@@ -66,7 +82,12 @@
             android:layout_height="48dp" />
         <Button android:id="@+id/btnFeedAlerts" android:layout_width="match_parent"
             android:layout_height="48dp" android:text="Feed alerts" android:textSize="14sp" />
+        <Button android:id="@+id/btnManageFeeds" android:layout_width="match_parent"
+            android:layout_height="48dp" android:text="Manage calendars and feeds" android:textSize="14sp" />
+        </LinearLayout>
 
+        <LinearLayout android:id="@+id/settingsConnections" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Connections and updates" android:textColor="#AACCFF" android:textStyle="bold"
             android:textSize="16sp" android:layout_marginTop="16dp" />
@@ -79,6 +100,7 @@
             android:textSize="13sp" />
         <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="14sp" />
+        </LinearLayout>
         <Button android:id="@+id/btnSaveOptions" android:layout_width="match_parent"
             android:layout_height="48dp" android:text="Save settings" />
         <Button android:id="@+id/btnCancelOptions" android:layout_width="match_parent"

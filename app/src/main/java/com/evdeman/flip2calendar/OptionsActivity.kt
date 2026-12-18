@@ -3,6 +3,8 @@ package com.evdeman.flip2calendar
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.View
 import android.widget.Button
 import android.widget.ArrayAdapter
 import android.widget.Spinner
@@ -25,6 +27,7 @@ class OptionsActivity : AppCompatActivity() {
         const val KEY_HIDE_FUTURE = "hide_future"
         const val KEY_DAYS_AHEAD = "days_ahead"
         const val DEFAULT_DAYS_AHEAD = 7
+        const val OPEN_AGENDA = "open_agenda"
     }
 
     private lateinit var switchHolidays: Switch
@@ -37,6 +40,8 @@ class OptionsActivity : AppCompatActivity() {
     private lateinit var btnConfigureGoogle: Button
     private lateinit var tvUpdateStatus: TextView
     private lateinit var btnCheckUpdates: Button
+    private lateinit var softKeys: SoftKeyBar
+    private var currentPage = R.id.settingsHome
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -63,9 +68,22 @@ class OptionsActivity : AppCompatActivity() {
         btnConfigureGoogle = findViewById(R.id.btnConfigureGoogle)
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
         btnCheckUpdates = findViewById(R.id.btnCheckUpdates)
+        softKeys = SoftKeyBar(this)
+        softKeys.set("Back", { goBack() }, "Save", { btnSave.performClick() })
+        findViewById<Button>(R.id.btnAgenda).setOnClickListener {
+            setResult(RESULT_OK, Intent().putExtra(OPEN_AGENDA, true))
+            finish()
+        }
+        findViewById<Button>(R.id.btnViewSettings).setOnClickListener { showPage(R.id.settingsView, "View and appearance") }
+        findViewById<Button>(R.id.btnFeedSettings).setOnClickListener { showPage(R.id.settingsFeeds, "Calendars and feeds") }
+        findViewById<Button>(R.id.btnConnectionSettings).setOnClickListener { showPage(R.id.settingsConnections, "Connections and updates") }
+        findViewById<Button>(R.id.btnManageFeeds).setOnClickListener {
+            startActivity(Intent(this, IcsFeedManagerActivity::class.java))
+        }
         btnConfigureGoogle.setOnClickListener {
             SetupActivity.start(this)
         }
+
         btnCheckUpdates.setOnClickListener { checkForUpdate(beta = false) }
         btnCheckUpdates.setOnLongClickListener {
             checkForUpdate(beta = true)
@@ -143,6 +161,26 @@ class OptionsActivity : AppCompatActivity() {
             finish()
         }
     }
+
+    private fun showPage(id: Int, title: String) {
+        currentPage = id
+        listOf(R.id.settingsHome, R.id.settingsView, R.id.settingsFeeds, R.id.settingsConnections).forEach {
+            findViewById<View>(it).visibility = if (it == id) View.VISIBLE else View.GONE
+        }
+        findViewById<TextView>(R.id.tvSettingsTitle).text = title
+        findViewById<View>(id).requestFocus()
+    }
+
+    private fun goBack() {
+        if (currentPage == R.id.settingsHome) finish() else showPage(R.id.settingsHome, "Settings")
+    }
+
+    override fun onBackPressed() {
+        if (currentPage == R.id.settingsHome) super.onBackPressed() else goBack()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        if (::softKeys.isInitialized && softKeys.dispatch(event)) true else super.dispatchKeyEvent(event)
 
     private fun chooseFeedAlerts() {
             val feeds = IcsFeedRepository(this).feeds()

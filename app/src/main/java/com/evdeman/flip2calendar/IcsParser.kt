@@ -122,6 +122,14 @@ object IcsParser {
                 description = description,
                 isReadOnly = true,
                 startMillis = occurrence.instant.toEpochMilli(),
+                endMillis = occurrenceEnd.instant.toEpochMilli(),
+                allDayEndDate = if (allDay) {
+                    val durationDays = if (end != null) ChronoUnit.DAYS.between(
+                        start.instant.atZone(start.zone).toLocalDate(),
+                        end.instant.atZone(end.zone).toLocalDate()
+                    ) else 1
+                    localStart.toLocalDate().plusDays(durationDays).toString()
+                } else null,
                 reminderMillis = if (alarmBlocks.isEmpty()) null else parsedAlarms.filterNotNull().flatten(),
                 unsupportedAlarm = parsedAlarms.any { it == null },
                 seriesId = uid

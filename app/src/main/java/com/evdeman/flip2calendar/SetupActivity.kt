@@ -3,6 +3,7 @@ package com.evdeman.flip2calendar
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -10,6 +11,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class SetupActivity : AppCompatActivity() {
+    private lateinit var softKeys: SoftKeyBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CalendarSettings.applyTheme(this)
@@ -20,6 +22,8 @@ class SetupActivity : AppCompatActivity() {
         val etClientId = findViewById<EditText>(R.id.etClientId)
         val etClientSecret = findViewById<EditText>(R.id.etClientSecret)
         val btnSave = findViewById<Button>(R.id.btnSaveCredentials)
+        softKeys = SoftKeyBar(this)
+        softKeys.set("Back", { finish() }, "Save", { btnSave.performClick() })
         val tvLink = findViewById<TextView>(R.id.tvSetupLink)
         findViewById<Button>(R.id.btnRemoteFeeds).setOnClickListener {
             startActivity(Intent(this, IcsFeedManagerActivity::class.java))
@@ -87,6 +91,9 @@ class SetupActivity : AppCompatActivity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        if (::softKeys.isInitialized && softKeys.dispatch(event)) true else super.dispatchKeyEvent(event)
+
     companion object {
         const val EXTRA_GOOGLE_SETUP = "google_setup"
 
@@ -95,5 +102,6 @@ class SetupActivity : AppCompatActivity() {
                 putExtra(EXTRA_GOOGLE_SETUP, true)
             })
         }
+
     }
 }

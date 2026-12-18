@@ -31,8 +31,18 @@ class LocalCalendarStoreTest {
         assertEquals(setOf(occurrence), series.excludedDates)
         assertEquals(listOf(10, 30), series.reminders)
         assertEquals("", events.first { it.title == "Moved" }.recurrence)
-        store.save(series.copy(date = series.date.plusDays(1)), shiftExclusions = 1)
-        assertEquals(setOf(occurrence.plusDays(1)), store.events().first { it.id == original.id }.excludedDates)
+        try {
+            store.deleteExported(listOf(series.copy(title = "Outdated")))
+            throw AssertionError("Changed events must not be deleted")
+        } catch (_: IllegalStateException) {
+            assertEquals(2, store.events().size)
+        }
+        store.deleteExported(listOf(series), LocalDate.of(2030, 1, 15))
+        assertTrue(store.events().first { it.id == original.id }.excludedDates.contains(LocalDate.of(2030, 1, 15)))
+        val updatedSeries = store.events().first { it.id == original.id }
+        store.save(updatedSeries.copy(date = updatedSeries.date.plusDays(1)), shiftExclusions = 1)
+        assertEquals(setOf(occurrence.plusDays(1), LocalDate.of(2030, 1, 16)),
+            store.events().first { it.id == original.id }.excludedDates)
         store.delete(original.id)
         assertFalse(store.events().any { it.id == original.id })
         store.deleteCalendar(calendar.id)

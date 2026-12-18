@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
+import android.view.KeyEvent
 import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
@@ -18,15 +19,20 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     private lateinit var repository: IcsFeedRepository
     private lateinit var list: ListView
     private lateinit var status: TextView
+    private lateinit var exporter: IcsExportController
+    private lateinit var softKeys: SoftKeyBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
+        exporter = IcsExportController(this)
         setContentView(R.layout.activity_ics_feeds)
         installDpadFocusHighlight()
         repository = IcsFeedRepository(this)
         list = findViewById(R.id.lvFeeds)
         status = findViewById(R.id.tvFeedStatus)
+        softKeys = SoftKeyBar(this)
+        softKeys.set("Back", { finish() }, "Add", { findViewById<Button>(R.id.btnAddFeed).performClick() })
 
         findViewById<Button>(R.id.btnConfigureGoogleFromFeeds).setOnClickListener { SetupActivity.start(this) }
         findViewById<Button>(R.id.btnAddFeed).setOnClickListener { showFeedDialog(null) }
@@ -69,10 +75,13 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     }
 
     private fun showLocalCalendarActions(calendar: LocalCalendar) {
-        val actions = if (calendar.id == LocalCalendarStore.DEFAULT_ID) arrayOf("Rename") else arrayOf("Rename", "Delete")
+        val actions = if (calendar.id == LocalCalendarStore.DEFAULT_ID) arrayOf("Rename", "Export .ics")
+            else arrayOf("Rename", "Export .ics", "Delete")
         AlertDialog.Builder(this).setTitle(calendar.name)
             .setItems(actions) { _, selected ->
-                if (selected == 0) editLocalCalendar(calendar) else {
+                if (selected == 0) editLocalCalendar(calendar)
+                else if (selected == 1) exporter.calendar(calendar)
+                else {
                     AlertDialog.Builder(this).setTitle("Delete calendar?")
                         .setMessage("Delete ${calendar.name} and all its events?")
                         .setPositiveButton("Delete") { _, _ ->
@@ -257,4 +266,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         scope.cancel()
         super.onDestroy()
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        if (::softKeys.isInitialized && softKeys.dispatch(event)) true else super.dispatchKeyEvent(event)
 }

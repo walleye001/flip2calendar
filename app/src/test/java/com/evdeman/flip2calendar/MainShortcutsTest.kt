@@ -5,18 +5,37 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.YearMonth
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
 class MainShortcutsTest {
+    @Test
+    fun dayAndWeekNavigateWithoutChangingAgendaHistory() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val panel = activity.findViewById<View>(R.id.dayPanel)
+        panel.requestFocus()
+        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT))
+        val expected = LocalDate.now().plusDays(1).format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+        assertEquals(expected, activity.findViewById<TextView>(R.id.tvSelectedDate).text.toString())
+        activity.findViewById<TextView>(R.id.tvWeekView).performClick()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.weekStrip).visibility)
+        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_STAR))
+        val today = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+        assertEquals(today, activity.findViewById<TextView>(R.id.tvSelectedDate).text.toString())
+        controller.pause().stop().destroy()
+    }
+
     @Test
     fun softRightTogglesMonthAndStarReturnsToToday() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -33,6 +52,24 @@ class MainShortcutsTest {
             activity.findViewById<TextView>(R.id.tvMonth).text.toString())
         press(KeyEvent.KEYCODE_SOFT_RIGHT)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.monthPanel).visibility)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    @Config(qualifiers = "w240dp-h320dp")
+    fun monthLeavesRoomForEventsOnSmallScreen() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SOFT_RIGHT))
+        val root = activity.findViewById<View>(android.R.id.content)
+        val density = activity.resources.displayMetrics.density
+        val width = (240 * density).toInt()
+        val height = (320 * density).toInt()
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, width, height)
+        val list = activity.findViewById<View>(R.id.listView)
+        assertTrue("Event list height ${list.height}px, density $density", list.height >= (40 * density).toInt())
         controller.pause().stop().destroy()
     }
 }

@@ -29,6 +29,7 @@ class OptionsScreenTest {
         assertEquals("30", count.text.toString())
         activity.findViewById<Button>(R.id.btnHistoryDown).performClick()
         assertEquals("29", count.text.toString())
+        activity.findViewById<Button>(R.id.btnConnectionSettings).performClick()
         val root = activity.findViewById<View>(android.R.id.content)
         val width = (240 * activity.resources.displayMetrics.density).toInt()
         val height = (320 * activity.resources.displayMetrics.density).toInt()
