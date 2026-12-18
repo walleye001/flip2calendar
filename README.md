@@ -10,7 +10,8 @@ The remote iCalendar changes described below are independent modifications and a
 - Add, edit, remove, enable, disable, and manually refresh feeds; configure background checks from 15 minutes to 24 hours, or turn them off.
 - Cached feed events remain available if a later refresh fails.
 - Remote events are displayed in the existing calendar and marked read-only.
-- Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. Open the agenda or set it as the startup view under **Settings > View**, with 0–30 days of history.
+- Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. Open the agenda or set it as the startup view under **Settings > View > Agenda view**, with 0–30 days of history.
+- Under **Settings > View**, hide or show Google and iCal feed events independently; this does not disable synchronization or notifications.
 - Press **\*** for today, **#** for the top navigation, and the left soft key for a new event. The right soft key cycles Day → Week → Month → Today. In Month view, select a date to open its day.
 - Choose dark, high-contrast yellow, ocean, or plum in Settings. Changes apply immediately.
 - Share event text or export an event as an iCalendar file. Use emoji tags and customizable reminders on local and Google events.
@@ -33,7 +34,7 @@ Background checks are scheduled by Android and may be delayed by battery or netw
 
 ### Alerts
 
-Feed alerts are enabled by default and can be changed individually under **Settings > Calendars > Feed alerts**. A feed event's supported `VALARM` triggers take precedence; otherwise, timed events alert 10 minutes before, and all-day events alert at 6 PM the previous day. Relative start/end triggers, absolute date-time triggers, and repeated alarms are supported. Unsupported triggers are logged and do not receive a default alert.
+Feed alerts are enabled by default and can be changed individually under **Settings > Calendars > Notifications > Feed alerts**. A feed event's supported `VALARM` triggers take precedence; otherwise, timed events alert 10 minutes before, and all-day events alert at 6 PM the previous day. Relative start/end triggers, absolute date-time triggers, and repeated alarms are supported. Unsupported triggers are logged and do not receive a default alert.
 
 Feed alarms are scheduled from cached events up to 60 days ahead and restored after reboot. Refresh the feed or open the app to schedule later events, especially if automatic sync is off. Google popup reminders use the event's overrides or calendar defaults and are refreshed when the app loads or an event is saved. Google reminder updates require network access; on Android 15 and later, open the app after reboot to restore them. Android notification permission, exact-alarm permission, battery restrictions, and device settings can affect delivery; when exact alarms are unavailable, reminders may arrive late.
 
@@ -57,7 +58,7 @@ Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: 
 
 ### Importing calendars
 
-Choose **Settings > Import** to select an `.ics` file or receive one over LocalSend while the receive screen is open. Pick a device calendar and approve the import. Imports create new local copies; importing the same file twice creates duplicates.
+Choose **Settings > Import / Export** to select an `.ics` file or receive one over LocalSend while the receive screen is open. Pick a device calendar and approve the import. Imports create new local copies; importing the same file twice creates duplicates. The same page includes an **iCal workaround** guide for moving local events to a shared source calendar.
 
 The device calendar cannot represent every iCalendar feature. Import rejects unsupported recurrence rules, multi-day events, and other unsupported timing details rather than converting those features. LocalSend requires both devices on the same local network; accept transfers only from devices you trust.
 
@@ -65,7 +66,7 @@ Device calendars are stored in the app on this phone and are not automatically s
 
 ## App updates
 
-Press **Settings > Updates > Check for updates** for stable releases, or hold that control to check for beta releases. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
+Press **Settings > Updates > Check for updates** for stable releases, or hold that control to check for beta releases. When an update is available, press the left soft key for its scrollable changelog. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
 
 The app's original Google/Android behavior remains available; see the [upstream README](https://github.com/jevdemon/flip2calendar#readme) for general usage and device guidance.
 

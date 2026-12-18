@@ -22,7 +22,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 "Calendar Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Flip2Calendar event reminders"
+                description = "flipcal2 event reminders"
                 enableVibration(true)
             }
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

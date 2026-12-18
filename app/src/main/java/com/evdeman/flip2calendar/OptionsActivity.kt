@@ -45,6 +45,8 @@ class OptionsActivity : AppCompatActivity() {
     private lateinit var importer: IcsImportController
     private var currentPage = R.id.settingsHome
     private var initialTheme = 0
+    private var availableTag: String? = null
+    private var releaseNotes: String? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -70,7 +72,10 @@ class OptionsActivity : AppCompatActivity() {
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
         btnCheckUpdates = findViewById(R.id.btnCheckUpdates)
         softKeys = SoftKeyBar(this)
-        softKeys.set("", {}, "Back", { goBack() })
+        availableTag = savedInstanceState?.getString("availableTag")
+        releaseNotes = savedInstanceState?.getString("releaseNotes")
+        tvUpdateStatus.text = savedInstanceState?.getString("updateStatus").orEmpty()
+        updateSoftKeys()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = goBack()
         })
@@ -79,12 +84,15 @@ class OptionsActivity : AppCompatActivity() {
             finish()
         }
         findViewById<Button>(R.id.btnViewSettings).setOnClickListener { showPage(R.id.settingsView, "View") }
+        findViewById<Button>(R.id.btnAgendaSettings).setOnClickListener { showPage(R.id.settingsAgenda, "Agenda view") }
+        findViewById<Button>(R.id.btnGoogleView).setOnClickListener { showPage(R.id.settingsGoogleView, "Google Calendar") }
+        findViewById<Button>(R.id.btnIcalView).setOnClickListener { showPage(R.id.settingsIcalView, "iCal feeds") }
         findViewById<Button>(R.id.btnFeedSettings).setOnClickListener { showPage(R.id.settingsFeeds, "Calendars") }
+        findViewById<Button>(R.id.btnNotificationSettings).setOnClickListener { showPage(R.id.settingsNotifications, "Notifications") }
         findViewById<Button>(R.id.btnConnectionSettings).setOnClickListener { showPage(R.id.settingsConnections, "Google") }
         findViewById<Button>(R.id.btnUpdateSettings).setOnClickListener { showPage(R.id.settingsUpdates, "Updates") }
-        findViewById<Button>(R.id.btnImportSettings).setOnClickListener { showPage(R.id.settingsImport, "Import") }
-        findViewById<Button>(R.id.btnExportSettings).setOnClickListener { showPage(R.id.settingsExport, "Export") }
-        findViewById<Button>(R.id.btnWriteIcal).setOnClickListener { showPage(R.id.settingsWriteIcal, "Write to iCal") }
+        findViewById<Button>(R.id.btnImportExportSettings).setOnClickListener { showPage(R.id.settingsImportExport, "Import / Export") }
+        findViewById<Button>(R.id.btnWriteIcal).setOnClickListener { showPage(R.id.settingsWriteIcal, "iCal workaround") }
         findViewById<Button>(R.id.btnAbout).setOnClickListener { showPage(R.id.settingsAbout, "About") }
         findViewById<Button>(R.id.btnImportFile).setOnClickListener { importer.file() }
         findViewById<Button>(R.id.btnReceiveLocalSend).setOnClickListener {
@@ -113,6 +121,15 @@ class OptionsActivity : AppCompatActivity() {
         setChoices(sync, listOf("Off", "15 minutes", "1 hour", "6 hours", "12 hours", "24 hours"))
         setChoices(theme, CalendarSettings.themeNames)
         findViewById<Button>(R.id.btnFeedAlerts).setOnClickListener { chooseFeedAlerts() }
+        findViewById<Button>(R.id.btnSystemNotifications).setOnClickListener {
+            val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+            try {
+                startActivity(intent)
+            } catch (e: android.content.ActivityNotFoundException) {
+                Toast.makeText(this, "Notification settings are unavailable", Toast.LENGTH_LONG).show()
+            }
+        }
 
         // Load current settings
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
@@ -121,7 +138,11 @@ class OptionsActivity : AppCompatActivity() {
         switchHolidays.isChecked = prefs.getBoolean(KEY_SHOW_HOLIDAYS, false)
         switchHideFuture.isChecked = prefs.getBoolean(KEY_HIDE_FUTURE, false)
         val defaultAgenda = findViewById<Switch>(R.id.switchDefaultAgenda)
+        val googleEvents = findViewById<Switch>(R.id.switchGoogleEvents)
+        val icalEvents = findViewById<Switch>(R.id.switchIcalEvents)
         defaultAgenda.isChecked = prefs.getBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, false)
+        googleEvents.isChecked = prefs.getBoolean(CalendarSettings.KEY_SHOW_GOOGLE_EVENTS, true)
+        icalEvents.isChecked = prefs.getBoolean(CalendarSettings.KEY_SHOW_ICAL_EVENTS, true)
         daysAhead = prefs.getInt(KEY_DAYS_AHEAD, DEFAULT_DAYS_AHEAD)
         tvDaysCount.text = daysAhead.toString()
         historyDays = CalendarSettings.historyDays(this)
@@ -141,6 +162,14 @@ class OptionsActivity : AppCompatActivity() {
         }
         defaultAgenda.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, checked).apply()
+            updateResult()
+        }
+        googleEvents.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(CalendarSettings.KEY_SHOW_GOOGLE_EVENTS, checked).apply()
+            updateResult()
+        }
+        icalEvents.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(CalendarSettings.KEY_SHOW_ICAL_EVENTS, checked).apply()
             updateResult()
         }
         var ignoreInvalidSyncSelection = syncIndex < 0
@@ -204,12 +233,15 @@ class OptionsActivity : AppCompatActivity() {
         savedInstanceState?.getInt("settingsPage")?.let { page ->
             val title = when (page) {
                 R.id.settingsView -> "View"
+                R.id.settingsAgenda -> "Agenda view"
+                R.id.settingsGoogleView -> "Google Calendar"
+                R.id.settingsIcalView -> "iCal feeds"
                 R.id.settingsFeeds -> "Calendars"
+                R.id.settingsNotifications -> "Notifications"
                 R.id.settingsConnections -> "Google"
                 R.id.settingsUpdates -> "Updates"
-                R.id.settingsImport -> "Import"
-                R.id.settingsExport -> "Export"
-                R.id.settingsWriteIcal -> "Write to iCal"
+                R.id.settingsImportExport -> "Import / Export"
+                R.id.settingsWriteIcal -> "iCal workaround"
                 R.id.settingsAbout -> "About"
                 else -> "Settings"
             }
@@ -225,31 +257,62 @@ class OptionsActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt("settingsPage", currentPage)
         outState.putInt("initialTheme", initialTheme)
+        outState.putString("availableTag", availableTag)
+        outState.putString("releaseNotes", releaseNotes)
+        val status = tvUpdateStatus.text.toString()
+        outState.putString("updateStatus", if (!btnCheckUpdates.isEnabled || status == "Downloading...") {
+            availableTag?.let { "$it available" } ?: "Check for updates again"
+        } else status)
         super.onSaveInstanceState(outState)
     }
 
     private fun showPage(id: Int, title: String) {
         currentPage = id
-        listOf(R.id.settingsHome, R.id.settingsView, R.id.settingsFeeds, R.id.settingsConnections, R.id.settingsUpdates,
-            R.id.settingsImport, R.id.settingsExport, R.id.settingsWriteIcal, R.id.settingsAbout).forEach {
+        listOf(R.id.settingsHome, R.id.settingsView, R.id.settingsAgenda, R.id.settingsGoogleView, R.id.settingsIcalView,
+            R.id.settingsFeeds, R.id.settingsNotifications, R.id.settingsConnections, R.id.settingsUpdates,
+            R.id.settingsImportExport, R.id.settingsWriteIcal, R.id.settingsAbout).forEach {
             findViewById<View>(it).visibility = if (it == id) View.VISIBLE else View.GONE
         }
         findViewById<TextView>(R.id.tvSettingsTitle).text = title
         findViewById<ScrollView>(R.id.settingsScroll).scrollTo(0, 0)
         findViewById<View>(id).requestFocus()
+        updateSoftKeys()
     }
 
     private fun goBack() {
         when (currentPage) {
             R.id.settingsHome -> finish()
-            R.id.settingsConnections -> showPage(R.id.settingsFeeds, "Calendars")
-            R.id.settingsWriteIcal -> showPage(R.id.settingsExport, "Export")
+            R.id.settingsAgenda, R.id.settingsGoogleView, R.id.settingsIcalView -> showPage(R.id.settingsView, "View")
+            R.id.settingsConnections, R.id.settingsNotifications -> showPage(R.id.settingsFeeds, "Calendars")
+            R.id.settingsWriteIcal -> showPage(R.id.settingsImportExport, "Import / Export")
             else -> showPage(R.id.settingsHome, "Settings")
         }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         if (::softKeys.isInitialized && softKeys.dispatch(event)) true else super.dispatchKeyEvent(event)
+
+    private fun updateSoftKeys() {
+        val hasNotes = currentPage == R.id.settingsUpdates && availableTag != null
+        softKeys.set(if (hasNotes) "Changelog" else "", { if (hasNotes) showChangelog() }, "Back", { goBack() })
+    }
+
+    private fun showChangelog() {
+        val scroll = ScrollView(this).apply {
+            isFocusable = true
+            addView(TextView(context).apply {
+                text = releaseNotes?.takeIf { it.isNotBlank() } ?: "No release notes provided."
+                textSize = 16f
+                val padding = (16 * resources.displayMetrics.density).toInt()
+                setPadding(padding, padding, padding, padding)
+            })
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("${availableTag.orEmpty()} changelog")
+            .setView(scroll).setPositiveButton("Close", null)
+            .create().showWithDpadFocusHighlight()
+        scroll.requestFocus()
+    }
 
     private fun chooseFeedAlerts() {
             val feeds = IcsFeedRepository(this).feeds()
@@ -274,6 +337,9 @@ class OptionsActivity : AppCompatActivity() {
         }
 
     private fun checkForUpdate(beta: Boolean) {
+        availableTag = null
+        releaseNotes = null
+        updateSoftKeys()
         tvUpdateStatus.text = if (beta) "Checking for beta updates..." else "Checking for updates..."
         btnCheckUpdates.isEnabled = false
         scope.launch {
@@ -303,18 +369,35 @@ class OptionsActivity : AppCompatActivity() {
                     tvUpdateStatus.text = if (beta) "No newer beta available" else "Already up to date"
                     return@launch
                 }
-                androidx.appcompat.app.AlertDialog.Builder(this@OptionsActivity)
-                    .setTitle(if (beta) "Beta update available" else "Update available")
-                    .setMessage("$tag is available. Download and open the Android installer?")
-                    .setPositiveButton("Download") { _, _ -> downloadAndInstall(url) }
-                    .setNegativeButton("Not now", null)
-                    .create().showWithDpadFocusHighlight()
+                presentAvailableUpdate(tag, url, release.optString("body", ""), beta)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 tvUpdateStatus.text = "Update check failed: ${e.message}"
             } finally {
                 btnCheckUpdates.isEnabled = true
             }
         }
+    }
+
+    internal fun presentAvailableUpdate(tag: String, url: String, notes: String, beta: Boolean) {
+        availableTag = tag
+        releaseNotes = notes
+        tvUpdateStatus.text = "$tag available"
+        updateSoftKeys()
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(if (beta) "Beta update available" else "Update available")
+            .setMessage("$tag is available. Press the left soft key for the changelog.")
+            .setPositiveButton("Download") { _, _ -> downloadAndInstall(url) }
+            .setNegativeButton("Not now", null)
+            .create()
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) showChangelog()
+                true
+            } else false
+        }
+        dialog.showWithDpadFocusHighlight()
     }
 
     private fun fetchRelease(url: String): JSONObject {
@@ -359,7 +442,7 @@ class OptionsActivity : AppCompatActivity() {
             try {
                 val file = withContext(Dispatchers.IO) {
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
-                    val apk = File(dir, "flip2calendar-update.apk")
+                    val apk = File(dir, "flipcal2-update.apk")
                     val request = Request.Builder().url(url).build()
                     client.newCall(request).execute().use { response ->
                         if (!response.isSuccessful) throw Exception("Download failed: HTTP ${response.code}")
@@ -369,8 +452,10 @@ class OptionsActivity : AppCompatActivity() {
                     }
                     apk
                 }
-                tvUpdateStatus.text = "Download complete"
+                tvUpdateStatus.text = "${availableTag.orEmpty()} available"
                 installApk(file)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 tvUpdateStatus.text = "Download failed: ${e.message}"
             }

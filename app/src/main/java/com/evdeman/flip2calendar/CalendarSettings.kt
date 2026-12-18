@@ -12,6 +12,8 @@ object CalendarSettings {
     const val KEY_HIGH_CONTRAST = "high_contrast"
     const val KEY_THEME = "theme"
     const val KEY_DEFAULT_AGENDA = "default_agenda"
+    const val KEY_SHOW_GOOGLE_EVENTS = "show_google_events"
+    const val KEY_SHOW_ICAL_EVENTS = "show_ical_events"
     val syncIntervals = listOf(0, 15, 60, 360, 720, 1440)
     val themeNames = listOf("Dark", "High contrast yellow", "Ocean", "Plum")
 

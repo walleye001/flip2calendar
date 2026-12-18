@@ -101,6 +101,15 @@ data class CalendarEvent(
     val tag: String = ""
 )
 
+internal fun visibleCalendarEvents(
+    local: List<CalendarEvent>, remote: List<CalendarEvent>, google: List<CalendarEvent>,
+    showIcal: Boolean, showGoogle: Boolean
+): List<CalendarEvent> = buildList {
+    addAll(local)
+    if (showIcal) addAll(remote)
+    if (showGoogle) addAll(google)
+}
+
 sealed class ListItem {
     data class DateHeader(val label: String) : ListItem()
     data class Event(val event: CalendarEvent) : ListItem()
@@ -193,6 +202,8 @@ class MainActivity : AppCompatActivity() {
                 return@registerForActivityResult
             }
             if (openAgenda) selectView(CalendarView.AGENDA)
+            combineEvents()
+            renderEvents()
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
             if (accessToken != null) {
                 fetchCalendarEvents(accessToken)
@@ -676,9 +687,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun combineEvents() {
         allEvents.clear()
-        allEvents.addAll(localEvents)
-        allEvents.addAll(remoteEvents)
-        allEvents.addAll(googleEvents)
+        allEvents.addAll(visibleCalendarEvents(localEvents, remoteEvents, googleEvents,
+            prefs.getBoolean(CalendarSettings.KEY_SHOW_ICAL_EVENTS, true),
+            prefs.getBoolean(CalendarSettings.KEY_SHOW_GOOGLE_EVENTS, true)))
     }
 
     private fun loadLocalEvents() {

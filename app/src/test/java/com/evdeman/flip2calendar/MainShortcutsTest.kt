@@ -24,6 +24,20 @@ import java.util.Locale
 @Config(sdk = [29])
 class MainShortcutsTest {
     @Test
+    fun sourceVisibilityLeavesLocalEventsVisible() {
+        fun event(name: String) = CalendarEvent(name, "", "", false, name, 0, false, "2030-01-01")
+        val local = event("Local")
+        val remote = event("iCal")
+        val google = event("Google")
+        assertEquals(listOf(local, remote, google),
+            visibleCalendarEvents(listOf(local), listOf(remote), listOf(google), true, true))
+        assertEquals(listOf(local, google),
+            visibleCalendarEvents(listOf(local), listOf(remote), listOf(google), false, true))
+        assertEquals(listOf(local),
+            visibleCalendarEvents(listOf(local), listOf(remote), listOf(google), false, false))
+    }
+
+    @Test
     fun agendaCanBeDefaultAndTopDateIsHidden() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()

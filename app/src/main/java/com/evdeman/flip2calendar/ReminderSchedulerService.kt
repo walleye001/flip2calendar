@@ -37,7 +37,7 @@ class ReminderSchedulerService : Service() {
         ReminderReceiver.createNotificationChannel(this)
         val notification = androidx.core.app.NotificationCompat.Builder(this, ReminderReceiver.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("flip2calendar")
+            .setContentTitle("flipcal2")
             .setContentText("Scheduling reminders...")
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
             .setSilent(true)

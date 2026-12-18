@@ -15,10 +15,8 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="View  ›" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnFeedSettings" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Calendars  ›" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnImportSettings" style="@style/CalendarMenuRow"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Import  ›" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnExportSettings" style="@style/CalendarMenuRow"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Export  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnImportExportSettings" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Import / Export  ›" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnUpdateSettings" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Updates  ›" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAbout" style="@style/CalendarMenuRow"
@@ -26,14 +24,24 @@
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsView" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAgendaSettings" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Agenda view  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnGoogleView" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Google Calendar  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIcalView" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="iCal feeds  ›" />
+            <Switch android:id="@+id/switchHideFuture" android:layout_width="match_parent"
+                android:layout_height="48dp" android:text="Hide future events" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="48dp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/settingsAgenda" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAgenda" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Open agenda view  ›" />
             <Switch android:id="@+id/switchDefaultAgenda" android:layout_width="match_parent"
                 android:layout_height="48dp" android:text="Start in agenda view" android:textColor="#FFFFFF" android:textSize="16sp" />
-            <Switch android:id="@+id/switchHolidays" android:layout_width="match_parent"
-                android:layout_height="48dp" android:text="Show holidays" android:textColor="#FFFFFF" android:textSize="16sp" />
-            <Switch android:id="@+id/switchHideFuture" android:layout_width="match_parent"
-                android:layout_height="48dp" android:text="Hide future events" android:textColor="#FFFFFF" android:textSize="16sp" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="10dp" android:text="Agenda: days ahead" android:textColor="#FFFFFF" android:textSize="16sp" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -56,9 +64,22 @@
                 <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnHistoryUp" style="@style/CalendarMenuRow"
                     android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:padding="0dp" android:text="+" />
             </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/settingsGoogleView" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <Switch android:id="@+id/switchGoogleEvents" android:layout_width="match_parent"
+                android:layout_height="48dp" android:text="Show Google events" android:textColor="#FFFFFF" android:textSize="16sp" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="10dp" android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp" />
-            <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="48dp" />
+                android:text="Hiding events does not stop sync or alerts." android:textColor="#CCCCCC" android:textSize="14sp" />
+            <Switch android:id="@+id/switchHolidays" android:layout_width="match_parent"
+                android:layout_height="48dp" android:text="Show holidays" android:textColor="#FFFFFF" android:textSize="16sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/settingsIcalView" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <Switch android:id="@+id/switchIcalEvents" android:layout_width="match_parent"
+                android:layout_height="48dp" android:text="Show iCal events" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Hiding events does not stop sync or alerts." android:textColor="#CCCCCC" android:textSize="14sp" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsFeeds" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
@@ -66,12 +87,19 @@
                 android:text="Auto-sync" android:textColor="#FFFFFF" android:textSize="16sp" />
             <Spinner android:id="@+id/spinnerSync" android:layout_width="match_parent" android:layout_height="48dp"
                 android:layout_marginBottom="8dp" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnFeedAlerts" style="@style/CalendarMenuRow"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Feed alerts  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnNotificationSettings" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Notifications  ›" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnManageFeeds" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Manage feeds  ›" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnConnectionSettings" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Google  ›" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/settingsNotifications" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnFeedAlerts" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Feed alerts  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSystemNotifications" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="System notifications  ›" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsConnections" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
@@ -82,33 +110,34 @@
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCheckUpdates" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Check for updates" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" android:text="Hold to check for beta." android:textColor="#CCCCCC" android:textSize="13sp" />
             <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="14sp" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/settingsImport" android:layout_width="match_parent"
+        <LinearLayout android:id="@+id/settingsImportExport" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp" android:text="Import" android:textColor="#FFFFFF"
+                android:textStyle="bold" android:textSize="16sp" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnImportFile" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Import from file  ›" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnReceiveLocalSend" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Receive via LocalSend  ›" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/settingsExport" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:layout_marginBottom="6dp" android:text="Export"
+                android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWriteIcal" style="@style/CalendarMenuRow"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Write to iCal  ›" />
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="iCal workaround  ›" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsWriteIcal" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="iCal feeds are read-only. Non-Google events you create are stored on this phone.&#10;&#10;1. Export an event from its details, or an entire device calendar from Calendars › Manage feeds › Device calendars.&#10;&#10;2. Send the .ics file using LocalSend, Bluetooth, another app, or save it.&#10;&#10;3. Import the file into your calendar on the other device.&#10;&#10;4. After confirming the import, choose Delete when prompted to remove the exported events from this phone. Otherwise choose Keep.&#10;&#10;This does not write directly to the feed."
+                android:text="iCal feeds are read-only on this phone. As a workaround, create events in a device calendar and later add them to the source calendar on your iPhone or another device. This is not needed for writable Google calendars.&#10;&#10;1. Export an event from its details, or a device calendar from Calendars › Manage feeds › Device calendars.&#10;&#10;2. Send the .ics file using LocalSend, Bluetooth or another app.&#10;&#10;3. Import it into the source calendar on the other device. Shared-calendar members can then see the updates.&#10;&#10;4. Confirm the events appear there before choosing Delete on this phone; otherwise choose Keep.&#10;&#10;This does not write directly to an iCal feed."
                 android:textColor="#FFFFFF" android:textSize="16sp" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsAbout" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="flipcal2 is a small-screen, D-pad calendar with local calendars, iCal feeds and optional Google Calendar.&#10;&#10;Based on flip2calendar by jevdemon; maintained by walleye001. LocalSend compatibility uses its open protocol.&#10;&#10;MIT license; third-party licenses apply."
+                android:text="flipcal2 is a small-screen, D-pad calendar with local calendars, iCal feeds and optional Google Calendar.&#10;&#10;Based on the calendar app by jevdemon; maintained by walleye001. LocalSend compatibility uses its open protocol.&#10;&#10;MIT license; third-party licenses apply."
                 android:textColor="#FFFFFF" android:textSize="16sp" />
         </LinearLayout>
     </LinearLayout>
