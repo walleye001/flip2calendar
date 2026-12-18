@@ -11,6 +11,7 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
@@ -70,6 +71,9 @@ class OptionsActivity : AppCompatActivity() {
         btnCheckUpdates = findViewById(R.id.btnCheckUpdates)
         softKeys = SoftKeyBar(this)
         softKeys.set("Back", { goBack() }, "Save", { btnSave.performClick() })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = goBack()
+        })
         findViewById<Button>(R.id.btnAgenda).setOnClickListener {
             setResult(RESULT_OK, Intent().putExtra(OPEN_AGENDA, true))
             finish()
@@ -173,10 +177,6 @@ class OptionsActivity : AppCompatActivity() {
 
     private fun goBack() {
         if (currentPage == R.id.settingsHome) finish() else showPage(R.id.settingsHome, "Settings")
-    }
-
-    override fun onBackPressed() {
-        if (currentPage == R.id.settingsHome) super.onBackPressed() else goBack()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =

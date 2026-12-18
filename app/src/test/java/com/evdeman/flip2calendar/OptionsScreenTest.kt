@@ -17,6 +17,18 @@ import org.robolectric.annotation.Config
 @Config(sdk = [29], qualifiers = "w240dp-h320dp")
 class OptionsScreenTest {
     @Test
+    fun backFromCategoryReturnsToSettingsHome() {
+        val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val activity = controller.get()
+        activity.findViewById<Button>(R.id.btnFeedSettings).performClick()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsFeeds).visibility)
+        activity.onBackPressedDispatcher.onBackPressed()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsHome).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsFeeds).visibility)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
     fun historyIsCappedAndUpdateControlFitsAndSupportsLongPress() {
         val context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()
