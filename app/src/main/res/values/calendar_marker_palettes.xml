@@ -28,7 +28,27 @@
         <item>#F1B9CD</item><item>#D7C2FF</item><item>#A4D7B3</item><item>#EACBB9</item>
     </array>
     <array name="calendar_markers_synthwave">
-        <item>#FFB6E3</item><item>#F9C3FF</item><item>#A6E5F8</item><item>#FFD4A0</item>
+        <item>#77E5ED</item><item>#FFB6E3</item><item>#B6C5FF</item><item>#FFD4A0</item>
         <item>#B5EBB5</item><item>#D5CBFF</item><item>#FFE09E</item><item>#FFBFB6</item>
+    </array>
+    <array name="calendar_markers_light">
+        <item>#245D7D</item><item>#962F1F</item><item>#28633B</item><item>#6A387F</item>
+        <item>#765800</item><item>#00655F</item><item>#932B4F</item><item>#3C478A</item>
+    </array>
+    <array name="calendar_markers_ice">
+        <item>#005C78</item><item>#225193</item><item>#286143</item><item>#74437C</item>
+        <item>#795200</item><item>#006258</item><item>#8B354A</item><item>#4D468A</item>
+    </array>
+    <array name="calendar_markers_stormtrooper">
+        <item>#181818</item><item>#374151</item><item>#595959</item><item>#50413D</item>
+        <item>#253A45</item><item>#4A3F4A</item><item>#4F4F39</item><item>#5B3939</item>
+    </array>
+    <array name="calendar_markers_sicem">
+        <item>#FFB81C</item><item>#B8E9BD</item><item>#F8D396</item><item>#F4C5A8</item>
+        <item>#B6D7FF</item><item>#D8C8F6</item><item>#90E3D3</item><item>#F6C4D0</item>
+    </array>
+    <array name="calendar_markers_ember">
+        <item>#FFD094</item><item>#FFBFB0</item><item>#F2DF9F</item><item>#BFE6B8</item>
+        <item>#B6E1EB</item><item>#D9C8FF</item><item>#FFC9DC</item><item>#E3DDC4</item>
     </array>
 </resources>

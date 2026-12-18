@@ -8,6 +8,13 @@
         <item name="calendarListSelector">@drawable/list_item_selector</item>
         <item name="calendarDropdownSelector">@drawable/dropdown_item_selector</item>
         <item name="calendarMarkerPalette">@array/calendar_markers_dark</item>
+        <item name="calendarTextPrimary">#FFFFFF</item>
+        <item name="calendarTextSecondary">#CCCCCC</item>
+        <item name="calendarTextMuted">#AAAAAA</item>
+        <item name="calendarTextDisabled">#808080</item>
+        <item name="calendarInputTint">#555555</item>
+        <item name="calendarFocusOutline">#FFFFFF</item>
+        <item name="calendarError">#FF4444</item>
         <item name="colorPrimary">#353535</item>
         <item name="colorAccent">#B8D7F0</item>
         <item name="android:statusBarColor">#292929</item>

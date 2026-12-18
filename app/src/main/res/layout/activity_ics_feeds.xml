@@ -12,7 +12,7 @@
         android:background="?attr/calendarSurface"
         android:padding="6dp"
         android:text="Calendars"
-        android:textColor="#FFFFFF"
+        android:textColor="?attr/calendarTextPrimary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
         android:paddingEnd="6dp"
         android:paddingTop="2dp"
         android:text="OK toggles on/off. Edit shows full URL."
-        android:textColor="#AAAAAA"
+        android:textColor="?attr/calendarTextMuted"
         android:textSize="12sp" />
 
     <ListView

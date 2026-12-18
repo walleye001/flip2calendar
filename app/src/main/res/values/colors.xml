@@ -9,5 +9,10 @@
     <color name="studio_selection">#65503A</color>
     <color name="forest_selection">#315B43</color>
     <color name="midnight_selection">#3A5174</color>
-    <color name="synthwave_selection">#69416D</color>
+    <color name="synthwave_selection">#384577</color>
+    <color name="light_selection">#C8DCEB</color>
+    <color name="ice_selection">#AED8E9</color>
+    <color name="stormtrooper_selection">#BEBEBE</color>
+    <color name="sicem_selection">#286349</color>
+    <color name="ember_selection">#704C34</color>
 </resources>

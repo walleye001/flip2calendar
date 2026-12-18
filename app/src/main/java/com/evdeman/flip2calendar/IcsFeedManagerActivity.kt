@@ -1,6 +1,5 @@
 package com.evdeman.flip2calendar
 
-import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -148,7 +147,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 row.addView(TextView(row.context).apply {
                     text = if (feed.enabled) "☑" else "☐"
                     textSize = 22f
-                    setTextColor(if (feed.enabled) themeColor(context, androidx.appcompat.R.attr.colorAccent) else Color.GRAY)
+                    setTextColor(themeColor(context, if (feed.enabled) androidx.appcompat.R.attr.colorAccent else R.attr.calendarTextDisabled))
                     setPadding(0, 0, 12, 0)
                 })
                 val col = LinearLayout(row.context).apply { orientation = LinearLayout.VERTICAL }
@@ -156,14 +155,14 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                     text = feed.name
                     textSize = 16f
                     typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(if (feed.enabled) Color.WHITE else Color.GRAY)
+                    setTextColor(themeColor(context, if (feed.enabled) R.attr.calendarTextPrimary else R.attr.calendarTextDisabled))
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 })
                 col.addView(TextView(row.context).apply {
                     text = hostOf(feed.url)
                     textSize = 12f
-                    setTextColor(Color.parseColor("#AAAAAA"))
+                    setTextColor(themeColor(context, R.attr.calendarTextMuted))
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
                 })

@@ -248,7 +248,7 @@ class OptionsScreenTest {
     fun dropdownSelectionKeepsContentsVisibleInEveryTheme() {
         val context = RuntimeEnvironment.getApplication()
         val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
-        for (index in 0..7) {
+        for (index in CalendarSettings.themeNames.indices) {
             prefs.edit().putInt(CalendarSettings.KEY_THEME, index).commit()
             val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
             val activity = controller.get()

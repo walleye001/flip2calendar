@@ -5,4 +5,11 @@
     <attr name="calendarListSelector" format="reference" />
     <attr name="calendarDropdownSelector" format="reference" />
     <attr name="calendarMarkerPalette" format="reference" />
+    <attr name="calendarTextPrimary" format="color" />
+    <attr name="calendarTextSecondary" format="color" />
+    <attr name="calendarTextMuted" format="color" />
+    <attr name="calendarTextDisabled" format="color" />
+    <attr name="calendarInputTint" format="color" />
+    <attr name="calendarFocusOutline" format="color" />
+    <attr name="calendarError" format="color" />
 </resources>

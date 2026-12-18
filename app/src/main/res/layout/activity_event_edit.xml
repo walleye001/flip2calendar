@@ -14,7 +14,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Title"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="8dp"/>
@@ -23,9 +23,9 @@
             android:id="@+id/etTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#AAAAAA"
-            android:backgroundTint="#555555"
+            android:textColor="?attr/calendarTextPrimary"
+            android:textColorHint="?attr/calendarTextMuted"
+            android:backgroundTint="?attr/calendarInputTint"
             android:textSize="22sp"
             android:inputType="text"
             android:imeOptions="actionNext"
@@ -35,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Tag"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="12dp" />
@@ -50,15 +50,15 @@
             android:hint="Enter emoji"
             android:inputType="text"
             android:maxLength="64"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#AAAAAA"
+            android:textColor="?attr/calendarTextPrimary"
+            android:textColorHint="?attr/calendarTextMuted"
             android:visibility="gone" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Location"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -67,10 +67,10 @@
             android:id="@+id/etLocation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#AAAAAA"
+            android:textColor="?attr/calendarTextPrimary"
+            android:textColorHint="?attr/calendarTextMuted"
             android:hint="Optional"
-            android:backgroundTint="#555555"
+            android:backgroundTint="?attr/calendarInputTint"
             android:textSize="18sp"
             android:inputType="text"
             android:imeOptions="actionNext"
@@ -80,7 +80,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Description"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -89,10 +89,10 @@
             android:id="@+id/etDescription"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#AAAAAA"
+            android:textColor="?attr/calendarTextPrimary"
+            android:textColorHint="?attr/calendarTextMuted"
             android:hint="Optional"
-            android:backgroundTint="#555555"
+            android:backgroundTint="?attr/calendarInputTint"
             android:textSize="18sp"
             android:inputType="textMultiLine"
             android:minLines="3"
@@ -103,7 +103,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Date"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -114,7 +114,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Select Date"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="16sp"/>
 
         <LinearLayout
@@ -129,7 +129,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="All Day"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/calendarTextPrimary"
                 android:textSize="22sp"
                 android:textStyle="bold"/>
 
@@ -145,7 +145,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Start Time"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -156,7 +156,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Select Start Time"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="16sp"/>
 
         <TextView
@@ -164,7 +164,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="End Time"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -175,7 +175,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Select End Time"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="16sp"/>
 
         <!-- RECURRING EVENT BANNER -->
@@ -201,7 +201,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="By default, only this occurrence will be changed."
-                android:textColor="#CCCCCC"
+                android:textColor="?attr/calendarTextSecondary"
                 android:textSize="22sp"
                 android:layout_marginTop="4dp"/>
 
@@ -224,7 +224,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Apply changes to ALL occurrences"
-                    android:textColor="#ff4444"
+                    android:textColor="?attr/calendarError"
                     android:textSize="19sp"
                     android:textStyle="bold"
                     android:layout_marginStart="8dp"/>
@@ -238,7 +238,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Reminders"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -259,7 +259,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:backgroundTint="#FFFFFF"
+                android:backgroundTint="?attr/calendarTextPrimary"
                 android:layout_marginStart="8dp"/>
         </LinearLayout>
 
@@ -279,7 +279,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:backgroundTint="#FFFFFF"
+                android:backgroundTint="?attr/calendarTextPrimary"
                 android:layout_marginStart="8dp"/>
         </LinearLayout>
 
@@ -299,7 +299,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:backgroundTint="#FFFFFF"
+                android:backgroundTint="?attr/calendarTextPrimary"
                 android:layout_marginStart="8dp"/>
         </LinearLayout>
 
@@ -309,8 +309,8 @@
         android:layout_height="wrap_content"
         android:hint="Additional minutes before (optional)"
         android:inputType="number"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#AAAAAA"
+        android:textColor="?attr/calendarTextPrimary"
+        android:textColorHint="?attr/calendarTextMuted"
         android:textSize="16sp" />
 
         <!-- RECURRENCE -->
@@ -319,7 +319,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Repeat"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -328,14 +328,14 @@
             android:id="@+id/spinnerRecurrence"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:backgroundTint="#FFFFFF"/>
+            android:backgroundTint="?attr/calendarTextPrimary"/>
 
         <!-- CALENDAR -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Calendar"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/calendarTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
@@ -344,7 +344,7 @@
             android:id="@+id/spinnerCalendar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:backgroundTint="#FFFFFF"/>
+            android:backgroundTint="?attr/calendarTextPrimary"/>
 
         <!-- BUTTONS -->
         <LinearLayout
@@ -359,7 +359,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Save"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/calendarTextPrimary"
                 android:textSize="16sp"
                 />
 
@@ -369,7 +369,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Delete"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/calendarTextPrimary"
                 android:textSize="16sp"
                 android:visibility="gone"/>
 

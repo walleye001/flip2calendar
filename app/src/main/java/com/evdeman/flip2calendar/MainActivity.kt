@@ -749,7 +749,7 @@ class MainActivity : AppCompatActivity() {
             monthWeekdays.addView(TextView(this).apply {
                 text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault())
                 gravity = android.view.Gravity.CENTER
-                setTextColor(Color.LTGRAY)
+                setTextColor(themeColor(context, R.attr.calendarTextSecondary))
                 textSize = 12f
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         }
@@ -775,7 +775,7 @@ class MainActivity : AppCompatActivity() {
                     gravity = android.view.Gravity.CENTER
                     textSize = 16f
                     text = if (date == null) "" else "${date.dayOfMonth}${if (date.toString() in marked) "•" else ""}"
-                    setTextColor(if (date == selectedDay) themeColor(context, androidx.appcompat.R.attr.colorAccent) else Color.WHITE)
+                    setTextColor(themeColor(context, if (date == selectedDay) androidx.appcompat.R.attr.colorAccent else R.attr.calendarTextPrimary))
                 }
             }
         }
@@ -828,7 +828,7 @@ class MainActivity : AppCompatActivity() {
                     gravity = android.view.Gravity.CENTER
                     textSize = 12f
                     text = "${date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())}\n${date.dayOfMonth}${if (allEvents.any { it.dateKey == date.toString() }) "•" else ""}"
-                    setTextColor(if (date == selectedDay) themeColor(context, androidx.appcompat.R.attr.colorAccent) else Color.WHITE)
+                    setTextColor(themeColor(context, if (date == selectedDay) androidx.appcompat.R.attr.colorAccent else R.attr.calendarTextPrimary))
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
             }
         }
@@ -841,7 +841,7 @@ class MainActivity : AppCompatActivity() {
                     is ListItem.DateHeader -> {
                         val tv = TextView(context)
                         tv.text = item.label
-                        tv.setTextColor(Color.WHITE)
+                        tv.setTextColor(themeColor(context, R.attr.calendarTextPrimary))
                         tv.textSize = 16f
                         tv.setPadding(12, 10, 12, 6)
                         tv.setBackgroundColor(themeColor(context, R.attr.calendarToolbarSurface))
@@ -865,13 +865,13 @@ class MainActivity : AppCompatActivity() {
                         textLayout.isFocusable = false
                         val tvTitle = TextView(context)
                         tvTitle.text = EmojiTags.title(item.event.title, item.event.tag)
-                        tvTitle.setTextColor(Color.WHITE)
+                        tvTitle.setTextColor(themeColor(context, R.attr.calendarTextPrimary))
                         tvTitle.textSize = 18f
                         tvTitle.isFocusable = false
                         val tvTime = TextView(context)
                         tvTime.text = if (item.event.isAllDay) "All day"
                         else "${item.event.startTime} – ${item.event.endTime}"
-                        tvTime.setTextColor(Color.parseColor("#AAAAAA"))
+                        tvTime.setTextColor(themeColor(context, R.attr.calendarTextMuted))
                         tvTime.textSize = 16f
                         tvTime.isFocusable = false
                         textLayout.addView(tvTitle)
