@@ -62,22 +62,18 @@ class SetupActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // Save credentials
-            prefs.edit()
-                .putString(MainActivity.KEY_CLIENT_ID, clientId)
-                .putString(MainActivity.KEY_CLIENT_SECRET, clientSecret)
-                .apply()
-
-            // Clear any existing tokens so OAuth restarts with new credentials
-            prefs.edit()
-                .remove(MainActivity.KEY_ACCESS_TOKEN)
-                .remove(MainActivity.KEY_REFRESH_TOKEN)
-                .apply()
+            try {
+                GoogleSettings.configure(this, clientId, clientSecret)
+            } catch (e: java.io.IOException) {
+                Toast.makeText(this, "Could not save Google setup: ${e.message}", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
 
             Toast.makeText(this, "Credentials saved!", Toast.LENGTH_SHORT).show()
 
             // Launch MainActivity
-            startActivity(Intent(this, MainActivity::class.java))
+            startActivity(Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_START_GOOGLE_SIGN_IN, true))
             finish()
         }
     }

@@ -26,6 +26,26 @@ import java.util.Locale
 @Config(sdk = [29])
 class MainShortcutsTest {
     @Test
+    fun disablingGoogleCalendarImmediatelyHidesAlreadyLoadedEvents() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val first = CalendarEvent("First", "", "", false, "First", null, false,
+            LocalDate.now().toString(), calendarId = "one", source = CalendarSource.GOOGLE)
+        val second = first.copy(title = "Second", calendarId = "two")
+        ReflectionHelpers.setField(activity, "googleEvents", mutableListOf(first, second))
+        GoogleSettings.setCalendarEnabled(context, "one", false)
+        ReflectionHelpers.callInstanceMethod<Void>(activity, "combineEvents")
+        val visible = ReflectionHelpers.getField<MutableList<CalendarEvent>>(activity, "allEvents")
+        assertEquals(listOf(second), visible)
+        GoogleSettings.setEnabled(context, false)
+        ReflectionHelpers.callInstanceMethod<Void>(activity, "combineEvents")
+        assertTrue(visible.isEmpty())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
     fun dayAndWeekOmitEventDateHeadersWhileAgendaKeepsThem() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()

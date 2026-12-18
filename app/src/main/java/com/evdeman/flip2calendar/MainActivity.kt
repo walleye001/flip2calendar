@@ -1,6 +1,7 @@
 package com.evdeman.flip2calendar
 
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Color
@@ -53,12 +54,6 @@ private fun HttpURLConnection.readResponseOrThrow(): String {
     } finally {
         disconnect()
     }
-}
-
-private fun httpGet(url: URL, accessToken: String): String {
-    val conn = url.openConnection() as HttpURLConnection
-    conn.setRequestProperty("Authorization", "Bearer $accessToken")
-    return conn.readResponseOrThrow()
 }
 
 private fun httpPostForm(url: URL, body: String): String {
@@ -159,6 +154,7 @@ class MainActivity : AppCompatActivity() {
         const val KEY_SHOW_HOLIDAYS = "show_holidays"
         const val KEY_CLIENT_ID = "client_id"
         const val KEY_CLIENT_SECRET = "client_secret"
+        const val EXTRA_START_GOOGLE_SIGN_IN = "start_google_sign_in"
         const val KEY_HIDE_FUTURE = "hide_future"
         const val KEY_DAYS_AHEAD = "days_ahead"
         const val DEFAULT_DAYS_AHEAD = 7
@@ -196,6 +192,7 @@ class MainActivity : AppCompatActivity() {
     private var displayedMonth = YearMonth.now()
     private var selectedDay = LocalDate.now()
     private var googleLoadGeneration = 0
+    private var googleFreshGeneration = -1
     private var googleEvents = mutableListOf<CalendarEvent>()
     private var remoteEvents = mutableListOf<CalendarEvent>()
     private var localEvents = mutableListOf<CalendarEvent>()
@@ -209,6 +206,15 @@ class MainActivity : AppCompatActivity() {
     private val feedCacheListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key?.startsWith(IcsFeedRepository.CACHE_PREFIX) == true) {
             loadRemoteFeeds(refresh = false, fetchIfMissing = false)
+        }
+    }
+    private val googleCacheListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "snapshot") {
+            if (googleFreshGeneration == googleLoadGeneration) {
+                googleLoadGeneration++
+                googleFreshGeneration = -1
+            }
+            loadGoogleCache()
         }
     }
 
@@ -225,9 +231,12 @@ class MainActivity : AppCompatActivity() {
             if (openAgenda) selectView(CalendarView.AGENDA)
             combineEvents()
             renderEvents()
-            val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
-            if (accessToken != null) {
-                fetchCalendarEvents(accessToken)
+            if (GoogleSettings.enabled(this) && GoogleSettings.connected(this)) fetchCalendarEvents()
+            else {
+                googleLoadGeneration++
+                googleEvents.clear()
+                combineEvents()
+                renderEvents()
             }
             loadRemoteFeeds(refresh = true)
         }
@@ -292,6 +301,8 @@ class MainActivity : AppCompatActivity() {
         } else dayPanel.requestFocus()
         getSharedPreferences(IcsFeedRepository.PREFS_NAME, Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(feedCacheListener)
+        getSharedPreferences("google_calendar_cache", Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(googleCacheListener)
         IcsFeedRefreshService.updateSchedule(this)
         IcsFeedReminderScheduler.enqueueAll(this)
         try {
@@ -315,12 +326,12 @@ class MainActivity : AppCompatActivity() {
                 delay(500)
                 exchangeCodeForToken(code)
             }
-        } else {
+        } else if (GoogleSettings.enabled(this)) {
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
             if (accessToken == null && storedClientId.isNotEmpty()) {
                 startOAuth()
             } else if (accessToken != null) {
-                fetchCalendarEvents(accessToken)
+                fetchCalendarEvents()
             }
         }
     }
@@ -331,6 +342,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startOAuth() {
+        intent.removeExtra(EXTRA_START_GOOGLE_SIGN_IN)
+        googleLoadGeneration++
+        googleEvents.clear()
+        combineEvents()
+        renderEvents()
+        prefs.edit().remove("last_scheduled").apply()
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { GoogleReminders.cancelAll(this@MainActivity) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Could not clear old Google reminders: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
         tvStatus.text = "Opening browser for Google sign-in..."
         val authUrl = Uri.parse("https://accounts.google.com/o/oauth2/v2/auth")
             .buildUpon()
@@ -341,7 +367,22 @@ class MainActivity : AppCompatActivity() {
             .appendQueryParameter("access_type", "offline")
             .appendQueryParameter("prompt", "consent")
             .build()
-        startActivity(Intent(Intent.ACTION_VIEW, authUrl))
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, authUrl))
+        } catch (e: ActivityNotFoundException) {
+            showGoogleSignInError("No browser is available. Install or enable a browser, then retry Google setup in Settings.")
+        } catch (e: SecurityException) {
+            showGoogleSignInError("Android blocked the browser from opening. Check your device settings, then retry Google setup.")
+        }
+    }
+
+    private fun showGoogleSignInError(message: String) {
+        tvStatus.text = "Google sign-in unavailable"
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Google sign-in unavailable")
+            .setMessage(message)
+            .setPositiveButton("OK", null)
+            .create().showWithDpadFocusHighlight()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -354,17 +395,23 @@ class MainActivity : AppCompatActivity() {
                 delay(500)
                 exchangeCodeForToken(code)
             }
+        } else if (intent.getBooleanExtra(EXTRA_START_GOOGLE_SIGN_IN, false)) {
+            intent.removeExtra(EXTRA_START_GOOGLE_SIGN_IN)
+            startOAuth()
         }
     }
 
     private fun exchangeCodeForToken(code: String) {
         tvStatus.text = "Authenticating..."
+        val generation = GoogleSettings.generation(this)
+        val clientId = getClientId(this)
+        val clientSecret = getClientSecret(this)
         scope.launch {
             try {
                 val token = withContext(Dispatchers.IO) {
                     val body = "code=${Uri.encode(code)}" +
-                            "&client_id=${Uri.encode(getClientId(this@MainActivity))}" +
-                            "&client_secret=${Uri.encode(getClientSecret(this@MainActivity))}" +
+                            "&client_id=${Uri.encode(clientId)}" +
+                            "&client_secret=${Uri.encode(clientSecret)}" +
                             "&redirect_uri=${Uri.encode(REDIRECT_URI)}" +
                             "&grant_type=authorization_code"
                     val response = httpPostForm(URL("https://oauth2.googleapis.com/token"), body)
@@ -372,11 +419,16 @@ class MainActivity : AppCompatActivity() {
                 }
                 val accessToken = token.getString("access_token")
                 val refreshToken = token.optString("refresh_token")
-                prefs.edit()
-                    .putString(KEY_ACCESS_TOKEN, accessToken)
-                    .putString(KEY_REFRESH_TOKEN, refreshToken)
-                    .apply()
-                fetchCalendarEvents(accessToken)
+                GoogleSettings.ifCurrent(this@MainActivity, generation) {
+                    if (!prefs.edit().putString(KEY_ACCESS_TOKEN, accessToken)
+                            .putString(KEY_REFRESH_TOKEN, refreshToken).commit()) {
+                        throw java.io.IOException("Could not save Google sign-in")
+                    }
+                }
+                IcsFeedRefreshService.updateSchedule(this@MainActivity)
+                fetchCalendarEvents()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 tvStatus.text = "Auth failed: ${e.message}"
                 Toast.makeText(this@MainActivity, "Auth error: ${e.message}", Toast.LENGTH_LONG)
@@ -385,157 +437,61 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun fetchCalendarEvents(accessToken: String) {
-        val generation = ++googleLoadGeneration
-        val (rangeStart, rangeEnd) = viewRange()
-        tvStatus.text = "Fetching calendars..."
+    private fun loadGoogleCache() {
+        val generation = googleLoadGeneration
+        val (start, end) = viewRange()
         scope.launch {
             try {
                 val events = withContext(Dispatchers.IO) {
-                    val calendars = getCalendarList(accessToken)
-                    val eventsList = mutableListOf<CalendarEvent>()
-                    val zone = java.time.ZoneId.systemDefault()
-                    val timeMin = rangeStart.atStartOfDay(zone).toInstant().toString()
-                    val timeMax = rangeEnd.plusDays(1).atStartOfDay(zone).toInstant().toString()
-
-                    for (calendar in calendars) {
-                        val calId = calendar.id
-                        val calName = calendar.name
-                        val calColor = calendar.color
-                        val isReadOnly = calendar.isReadOnly
-                        val isHoliday = calName.contains("Holiday", ignoreCase = true)
-
-                        // Per-calendar try/catch: one bad/inaccessible calendar
-                        // should not blank out every other calendar's events.
-                        // A 401 is the exception - that means the *token* is
-                        // bad, not just this calendar, so it's rethrown to be
-                        // handled by the outer catch (which triggers refresh).
-                        try {
-                            val eventsUrl =
-                                "https://www.googleapis.com/calendar/v3/calendars/" +
-                                        "${Uri.encode(calId)}/events" +
-                                        "?timeMin=$timeMin&timeMax=$timeMax" +
-                                        "&singleEvents=true&orderBy=startTime&maxResults=300"
-                            var pageToken: String? = null
-                            val items = mutableListOf<JSONObject>()
-                            do {
-                                val pageUrl = eventsUrl + (pageToken?.let { "&pageToken=${Uri.encode(it)}" } ?: "")
-                                val json = JSONObject(httpGet(URL(pageUrl), accessToken))
-                                val page = json.optJSONArray("items") ?: org.json.JSONArray()
-                                for (i in 0 until page.length()) items.add(page.getJSONObject(i))
-                                pageToken = json.optString("nextPageToken").takeIf { it.isNotEmpty() }
-                            } while (pageToken != null)
-                            for (item in items) {
-                                val summary = item.optString("summary", "(No title)")
-                                val start = item.optJSONObject("start")
-                                val end2 = item.optJSONObject("end")
-                                // All-day events carry a "date" field instead of
-                                // "dateTime" - this used to be checked twice
-                                // (start?.has("date") == true && start.has("date")),
-                                // which is redundant and not the same as verifying
-                                // it's NOT a timed event.
-                                val isAllDay = start?.has("date") == true
-                                val startStr = if (isAllDay) {
-                                    start?.optString("date") ?: ""
-                                } else {
-                                    start?.optString("dateTime") ?: ""
-                                }
-                                val endStr = end2?.optString("dateTime")
-                                    ?: end2?.optString("date") ?: ""
-                                val dateKey = if (isAllDay) startStr else if (startStr.length >= 10) startStr.substring(0, 10) else ""
-                                android.util.Log.d("Flip2Cal", "Event: $summary dateKey: $dateKey startStr: $startStr isAllDay: $isAllDay")
-                                val startFormatted = formatTime(startStr, isAllDay)
-                                val endFormatted = formatTime(endStr, isAllDay)
-                                val eventId = item.optString("id", "")
-                                val isRecurring = item.has("recurringEventId") || item.has("recurrence")
-                                val location = item.optString("location", "")
-                                val description = item.optString("description", "")
-                                eventsList.add(
-                                    CalendarEvent(
-                                        title = summary,
-                                        startTime = startFormatted,
-                                        endTime = endFormatted,
-                                        isAllDay = isAllDay,
-                                        calendarName = calName,
-                                        calendarColor = calColor,
-                                        isHoliday = isHoliday,
-                                        dateKey = dateKey,
-                                        eventId = eventId,
-                                        calendarId = calId,
-                                        source = CalendarSource.GOOGLE,
-                                        isRecurring = isRecurring,
-                                        location = location,
-                                        description = description,
-                                        isReadOnly = isReadOnly,
-                                        startMillis = if (isAllDay) null else googleInstant(start),
-                                        endMillis = if (isAllDay) null else googleInstant(end2),
-                                        allDayEndDate = if (isAllDay) endStr else null,
-                                        tag = item.optJSONObject("extendedProperties")?.optJSONObject("private")
-                                            ?.optString("flip2calendar_tag", "") ?: ""
-                                    )
-                                )
-                            }
-                        } catch (e: HttpException) {
-                            if (e.code == 401) throw e
-                            android.util.Log.d("Flip2Cal", "Skipping calendar '$calName' (HTTP ${e.code}): ${e.body}")
-                        } catch (e: Exception) {
-                            android.util.Log.d("Flip2Cal", "Skipping calendar '$calName': ${e.message}")
-                        }
-                    }
-                    eventsList.sortedWith(compareBy { it.dateKey })
-                }
-                if (generation != googleLoadGeneration) return@launch
-                android.util.Log.d("Flip2Cal", "Total events fetched: ${events.size}")
+                    GoogleCalendarRepository(this@MainActivity).cached(start, end)
+                } ?: return@launch
+                if (generation != googleLoadGeneration || googleFreshGeneration == generation) return@launch
                 googleEvents.clear()
                 googleEvents.addAll(events)
                 combineEvents()
-                tvStatus.visibility = View.GONE
                 renderEvents()
-
-                // Only reschedule reminders once per hour
-                val lastScheduled = prefs.getLong("last_scheduled", 0)
-                val oneHour = 60 * 60 * 1000L
-                if (System.currentTimeMillis() - lastScheduled > oneHour) {
-                    prefs.edit().putLong("last_scheduled", System.currentTimeMillis()).apply()
-                    scheduleReminders()
-                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (generation != googleLoadGeneration) return@launch
-                android.util.Log.d("Flip2Cal", "Fetch error: ${e.message}")
-                // Check the real HTTP status code instead of string-matching
-                // e.message for "401" - IOException text isn't guaranteed to
-                // contain the status code.
-                if (e is HttpException && e.code == 401) {
-                    refreshToken()
-                } else {
-                    tvStatus.text = "Error: ${e.message}"
-                }
+                android.util.Log.e("GoogleSync", "Could not read Google cache", e)
+                Toast.makeText(this@MainActivity, "Could not read Google calendar cache", Toast.LENGTH_LONG).show()
             }
         }
     }
 
-    private fun refreshToken() {
-        val refreshTokenValue = prefs.getString(KEY_REFRESH_TOKEN, null) ?: run {
-            prefs.edit().remove(KEY_ACCESS_TOKEN).apply()
-            startOAuth()
-            return
-        }
+    private fun fetchCalendarEvents() {
+        if (!GoogleSettings.enabled(this) || !GoogleSettings.connected(this)) return
+        val generation = ++googleLoadGeneration
+        googleFreshGeneration = -1
+        loadGoogleCache()
+        val (start, end) = viewRange()
+        tvStatus.text = "Fetching calendars..."
         scope.launch {
             try {
-                val token = withContext(Dispatchers.IO) {
-                    val body = "refresh_token=${Uri.encode(refreshTokenValue)}" +
-                            "&client_id=${Uri.encode(getClientId(this@MainActivity))}" +
-                            "&client_secret=${Uri.encode(getClientSecret(this@MainActivity))}" +
-                            "&grant_type=refresh_token"
-                    val response = httpPostForm(URL("https://oauth2.googleapis.com/token"), body)
-                    JSONObject(response)
+                val result = withContext(Dispatchers.IO) {
+                    GoogleCalendarRepository(this@MainActivity).refresh(start, end, saveSnapshot = false)
                 }
-                val newAccessToken = token.getString("access_token")
-                prefs.edit().putString(KEY_ACCESS_TOKEN, newAccessToken).apply()
-                fetchCalendarEvents(newAccessToken)
+                if (generation != googleLoadGeneration || !GoogleSettings.enabled(this@MainActivity)) return@launch
+                googleFreshGeneration = generation
+                googleEvents.clear()
+                googleEvents.addAll(result.events)
+                combineEvents()
+                renderEvents()
+                if (result.failures.isNotEmpty()) {
+                    Toast.makeText(this@MainActivity, "Google sync: ${result.failures.joinToString("; ")}",
+                        Toast.LENGTH_LONG).show()
+                }
+                val lastScheduled = prefs.getLong("last_scheduled", 0)
+                if (System.currentTimeMillis() - lastScheduled > 60 * 60 * 1000L) {
+                    prefs.edit().putLong("last_scheduled", System.currentTimeMillis()).apply()
+                    scheduleReminders()
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                prefs.edit().remove(KEY_ACCESS_TOKEN).apply()
-                startOAuth()
+                if (generation != googleLoadGeneration) return@launch
+                android.util.Log.w("GoogleSync", "Google calendar refresh failed", e)
+                Toast.makeText(this@MainActivity, "Google sync failed: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -574,57 +530,6 @@ class MainActivity : AppCompatActivity() {
                 if (generation != remoteLoadGeneration) return@launch
                 tvStatus.visibility = View.VISIBLE
                 tvStatus.text = "Remote feed error: ${e.message}"
-            }
-        }
-    }
-
-    private fun getCalendarList(accessToken: String): List<CalendarInfo> {
-        val response = httpGet(
-            URL("https://www.googleapis.com/calendar/v3/users/me/calendarList"),
-            accessToken
-        )
-        val json = JSONObject(response)
-        val items = json.optJSONArray("items") ?: return emptyList()
-        val result = mutableListOf<CalendarInfo>()
-        for (i in 0 until items.length()) {
-            val item = items.getJSONObject(i)
-            val id = item.getString("id")
-            val name = item.optString("summary", "Unknown")
-            val color = googleCalendarColor(item)
-            // "reader" and "freeBusyReader" are both non-writable access
-            // roles - previously only "reader" was treated as read-only, so
-            // freeBusyReader calendars would appear editable and fail on save.
-            val accessRole = item.optString("accessRole", "")
-            val isReadOnly = accessRole == "reader" || accessRole == "freeBusyReader"
-            result.add(CalendarInfo(id, name, color, isReadOnly))
-        }
-        return result
-    }
-
-    private fun formatTime(dateTimeStr: String, isAllDay: Boolean): String {
-        if (isAllDay) return "All day"
-        return try {
-            val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
-            val date = sdf.parse(dateTimeStr) ?: return dateTimeStr
-            SimpleDateFormat("h:mm a", Locale.US).format(date)
-        } catch (e: Exception) {
-            dateTimeStr
-        }
-    }
-
-    private fun googleInstant(value: JSONObject?): Long? {
-        if (value == null || !value.has("dateTime")) return null
-        val text = value.optString("dateTime")
-        return try {
-            java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli()
-        } catch (_: java.time.format.DateTimeParseException) {
-            try {
-                java.time.LocalDateTime.parse(text).atZone(
-                    java.time.ZoneId.of(value.optString("timeZone", java.time.ZoneId.systemDefault().id))
-                ).toInstant().toEpochMilli()
-            } catch (e: java.time.DateTimeException) {
-                android.util.Log.w("CalendarExport", "Invalid Google event date", e)
-                null
             }
         }
     }
@@ -703,12 +608,17 @@ class MainActivity : AppCompatActivity() {
         renderEvents()
         loadLocalEvents()
         loadRemoteFeeds(refresh = false, fetchIfMissing = false)
-        prefs.getString(KEY_ACCESS_TOKEN, null)?.let(::fetchCalendarEvents)
+        if (GoogleSettings.enabled(this) && GoogleSettings.connected(this)) {
+            fetchCalendarEvents()
+        }
     }
 
     private fun combineEvents() {
         allEvents.clear()
-        allEvents.addAll(visibleCalendarEvents(localEvents, remoteEvents, googleEvents,
+        val enabledGoogle = if (GoogleSettings.enabled(this)) {
+            googleEvents.filter { GoogleSettings.calendarEnabled(this, it.calendarId) }
+        } else emptyList()
+        allEvents.addAll(visibleCalendarEvents(localEvents, remoteEvents, enabledGoogle,
             prefs.getBoolean(CalendarSettings.KEY_SHOW_ICAL_EVENTS, true),
             prefs.getBoolean(CalendarSettings.KEY_SHOW_GOOGLE_EVENTS, true)))
     }
@@ -1005,12 +915,12 @@ class MainActivity : AppCompatActivity() {
             .setMessage(msg)
             .setNeutralButton("Share") { _, _ ->
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Share event")
-                    .setItems(arrayOf("Export .ics", "Share text")) { _, choice ->
+                    .setItems(arrayOf("Export .ics", "Share text", "Export to Google")) { _, choice ->
                         if (choice == 0) {
                             if (event.calendarId.startsWith(LocalCalendarStore.PREFIX))
                                 exporter.event(event.eventId, LocalDate.parse(event.dateKey))
                             else exporter.external(event)
-                        } else {
+                        } else if (choice == 1) {
                             val share = Intent(Intent.ACTION_SEND).setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, "${EmojiTags.title(event.title, event.tag)}\n${event.dateKey}\n$msg")
                             try {
@@ -1018,7 +928,7 @@ class MainActivity : AppCompatActivity() {
                             } catch (e: android.content.ActivityNotFoundException) {
                                 Toast.makeText(this, "No app available to share", Toast.LENGTH_LONG).show()
                             }
-                        }
+                        } else GoogleExportFlow(this) { fetchCalendarEvents() }.event(event)
                     }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
             }
             .setNegativeButton("Close") { d, _ -> d.dismiss() }
@@ -1064,9 +974,18 @@ class MainActivity : AppCompatActivity() {
         refreshDisplayedDay()
         loadLocalEvents()
         loadRemoteFeeds(refresh = false, fetchIfMissing = false)
-        val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
-        if (!firstResume && accessToken != null) {
-            fetchCalendarEvents(accessToken)
+        if (!firstResume) {
+            if (GoogleSettings.enabled(this) && GoogleSettings.connected(this)) {
+                combineEvents()
+                renderEvents()
+                fetchCalendarEvents()
+            }
+            else {
+                googleLoadGeneration++
+                googleEvents.clear()
+                combineEvents()
+                renderEvents()
+            }
         }
         firstResume = false
     }
@@ -1079,6 +998,8 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         getSharedPreferences(IcsFeedRepository.PREFS_NAME, Context.MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(feedCacheListener)
+        getSharedPreferences("google_calendar_cache", Context.MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(googleCacheListener)
         super.onDestroy()
         scope.cancel()
     }

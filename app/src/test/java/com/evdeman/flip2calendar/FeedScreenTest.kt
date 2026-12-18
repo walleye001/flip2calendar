@@ -1,18 +1,35 @@
 package com.evdeman.flip2calendar
 
+import android.content.Context
 import android.view.View
 import android.widget.Button
+import androidx.appcompat.app.AlertDialog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], qualifiers = "w240dp-h320dp")
 class FeedScreenTest {
+    @Test
+    fun googleMenuCanDisableTheAccount() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        val controller = Robolectric.buildActivity(IcsFeedManagerActivity::class.java).setup()
+        controller.get().findViewById<Button>(R.id.btnConfigureGoogleFromFeeds).performClick()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.listView.performItemClick(dialog.listView.getChildAt(0), 0, 0)
+        assertFalse(GoogleSettings.enabled(context))
+        controller.pause().stop().destroy()
+    }
+
     @Test
     fun controlsFitSmallScreen() {
         val controller = Robolectric.buildActivity(IcsFeedManagerActivity::class.java).setup()

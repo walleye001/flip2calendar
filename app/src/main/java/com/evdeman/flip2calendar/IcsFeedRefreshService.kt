@@ -37,7 +37,8 @@ class IcsFeedRefreshService : JobService() {
                 Log.e(TAG, "Invalid feed refresh interval: $minutes")
                 return
             }
-            if (minutes == 0 || IcsFeedRepository(context).feeds().none { it.enabled }) {
+            val googleEnabled = GoogleSettings.enabled(context) && GoogleSettings.connected(context)
+            if (minutes == 0 || (IcsFeedRepository(context).feeds().none { it.enabled } && !googleEnabled)) {
                 scheduler.cancel(JOB_ID)
             } else if (scheduler.getPendingJob(JOB_ID)?.intervalMillis != TimeUnit.MINUTES.toMillis(minutes.toLong())) {
                 val job = JobInfo.Builder(JOB_ID, ComponentName(context, IcsFeedRefreshService::class.java))
@@ -70,6 +71,19 @@ class IcsFeedRefreshService : JobService() {
                     IcsFeedReminderScheduler.rescheduleFeed(applicationContext, it.id)
                 }) { feed, error ->
                     Log.w(TAG, "Feed ${feed.id} refresh failed", error)
+                }
+                if (GoogleSettings.enabled(applicationContext) && GoogleSettings.connected(applicationContext)) {
+                    try {
+                        val today = java.time.LocalDate.now()
+                        val result = GoogleCalendarRepository(applicationContext)
+                            .refresh(today.minusDays(30), today.plusDays(60), true)
+                        if (result.failures.isNotEmpty()) Log.w(TAG, "Google calendar failures: ${result.failures.joinToString()}")
+                        GoogleReminders.reschedule(applicationContext)
+                    } catch (e: InterruptedException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Google refresh failed", e)
+                    }
                 }
             } catch (e: InterruptedException) {
                 Log.i(TAG, "Feed refresh stopped")

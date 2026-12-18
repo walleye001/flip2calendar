@@ -75,7 +75,7 @@ The View menu also groups agenda options and independent Google and iCal visibil
 | Source | Create and edit on the phone? | Sync |
 | --- | --- | --- |
 | [iCalendar feed](#icalendar-feeds) | No; feeds are read-only | Periodic or manual refresh |
-| [Google Calendar](#google-calendar) | Yes, for writable calendars | Google Calendar API |
+| [Google Calendar](#google-calendar) | Yes, for writable calendars | Manual and periodic Google Calendar API refresh |
 | [Device calendar](#device-calendars) | Yes | Stored locally; export to transfer |
 
 ### iCalendar feeds
@@ -107,7 +107,11 @@ Google is optional; the app communicates with the Calendar REST API without Goog
 - [Google OAuth setup](https://github.com/jevdemon/flip2calendar/blob/main/README.md#google-oauth-setup-required)
 - [How OAuth works on AOSP](https://github.com/jevdemon/flip2calendar#how-oauth-works-on-aosp)
 
+Saving credentials opens a browser for Google sign-in. If no browser is available, install or enable one, then return to **Google setup** and save the credentials again. Do not clear app data or uninstall to retry; that can remove local events.
+
 Create and edit events in calendars where your account has write access. Google event reminders use event overrides or calendar defaults; Google calendar colors are retained when provided. Manage display visibility under **Settings > View > Google Calendar**.
+
+Under **Settings > Calendars > Manage feeds > Google**, turn Google sync on or off, enable individual Google calendars, open setup, or forget locally stored credentials. Forgetting credentials does not revoke access in your Google account. The **Sync** button refreshes enabled Google calendars and iCal feeds; **Settings > Calendars > Auto-sync** schedules both. Android may delay background checks. Google caches a window from 30 days ago to 60 days ahead; other dates are fetched when viewed.
 
 ### Device calendars
 
@@ -149,6 +153,8 @@ Android notification and exact-alarm permissions, battery restrictions, and devi
 </table>
 
 ### Send an event or calendar
+
+To copy events into a writable Google calendar, select an event and choose **Share > Export to Google**. For several device events, open **Settings > Calendars > Manage feeds > Device calendars**, select a calendar, choose **Export to Google**, and select events. Choose a destination and confirm. Originals remain on the device; check Google before retrying an incomplete transfer to avoid duplicates. Local recurring events can be copied as a series or an occurrence; remote recurring events are copied as individual occurrences. Some remote reminders may not be available for copying.
 
 1. Select an event and choose **Share > Export .ics**, or open **Settings > Calendars > Manage feeds > Device calendars** and choose a calendar's export option.
 2. For a recurring local event, choose a single occurrence or the whole series. Emoji tags appear before exported event titles.

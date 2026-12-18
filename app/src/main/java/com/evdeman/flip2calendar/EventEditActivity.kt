@@ -397,6 +397,7 @@ class EventEditActivity : AppCompatActivity() {
         setCalendars(local)
         spinnerCalendar.isEnabled = isNew
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        if (!GoogleSettings.enabled(this)) return
         val accessToken = prefs.getString(MainActivity.KEY_ACCESS_TOKEN, null) ?: return
         scope.launch {
             try {
@@ -413,6 +414,7 @@ class EventEditActivity : AppCompatActivity() {
                         val accessRole = item.optString("accessRole", "")
                         if (accessRole == "reader" || accessRole == "freeBusyReader") continue
                         val id = item.getString("id")
+                        if (!GoogleSettings.calendarEnabled(this@EventEditActivity, id)) continue
                         val name = item.optString("summary", "Unknown")
                         list.add(Triple(id, name, 0))
                     }

@@ -11,9 +11,15 @@ import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
+import java.lang.ref.WeakReference
 import java.util.UUID
+import java.util.concurrent.Executors
 
 class IcsFeedManagerActivity : AppCompatActivity() {
+    companion object {
+        private val googleSettingsExecutor = Executors.newSingleThreadExecutor()
+    }
+
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var repository: IcsFeedRepository
     private lateinit var list: ListView
@@ -33,7 +39,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         softKeys = SoftKeyBar(this)
         softKeys.set("Back", { finish() }, "Add", { findViewById<Button>(R.id.btnAddFeed).performClick() })
 
-        findViewById<Button>(R.id.btnConfigureGoogleFromFeeds).setOnClickListener { SetupActivity.start(this) }
+        findViewById<Button>(R.id.btnConfigureGoogleFromFeeds).setOnClickListener { showGoogleActions() }
         findViewById<Button>(R.id.btnAddFeed).setOnClickListener { showFeedDialog(null) }
         findViewById<Button>(R.id.btnEditFeed).setOnClickListener {
             val feed = repository.feeds().getOrNull(list.selectedItemPosition)
@@ -58,6 +64,97 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         refreshList(0)
     }
 
+    private fun showGoogleActions() {
+        val enabled = GoogleSettings.enabled(this)
+        val actions = arrayOf(if (enabled) "Turn Google off" else "Turn Google on",
+            "Google calendars", "Google setup", "Forget credentials")
+        AlertDialog.Builder(this).setTitle("Google")
+            .setItems(actions) { _, selected ->
+                when (selected) {
+                    0 -> {
+                        GoogleSettings.setEnabled(this, !enabled)
+                        googleSettingsChanged()
+                    }
+                    1 -> showGoogleCalendars()
+                    2 -> SetupActivity.start(this)
+                    3 -> AlertDialog.Builder(this).setTitle("Forget Google credentials?")
+                        .setMessage("Remove credentials from this phone? Google account access must be revoked separately.")
+                        .setPositiveButton("Forget") { _, _ ->
+                            try {
+                                GoogleSettings.forget(this)
+                                googleSettingsChanged()
+                            } catch (e: java.io.IOException) {
+                                status.text = "Could not forget Google credentials: ${e.message}"
+                            }
+                        }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
+                }
+            }.setNegativeButton("Close", null).create().showWithDpadFocusHighlight()
+    }
+
+    private fun showGoogleCalendars() {
+        if (!GoogleSettings.connected(this)) {
+            Toast.makeText(this, "Set up Google and sign in first", Toast.LENGTH_LONG).show()
+            return
+        }
+        scope.launch {
+            status.text = "Loading Google calendars..."
+            try {
+                val calendars = withContext(Dispatchers.IO) {
+                    val google = GoogleCalendarRepository(this@IcsFeedManagerActivity)
+                    if (GoogleSettings.enabled(this@IcsFeedManagerActivity)) google.calendars()
+                    else google.cachedCalendars()
+                }
+                status.text = if (calendars.isEmpty() && !GoogleSettings.enabled(this@IcsFeedManagerActivity))
+                    "Turn Google on to load calendars"
+                else if (calendars.isEmpty()) "No Google calendars" else "Select a Google calendar"
+                if (calendars.isNotEmpty()) {
+                    AlertDialog.Builder(this@IcsFeedManagerActivity).setTitle("Google calendars")
+                        .setItems(calendars.map {
+                            "${if (GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, it.id)) "☑" else "☐"} ${it.name}"
+                        }.toTypedArray()) { _, index ->
+                            val calendar = calendars[index]
+                            GoogleSettings.setCalendarEnabled(this@IcsFeedManagerActivity, calendar.id,
+                                !GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, calendar.id))
+                            googleSettingsChanged(calendar.id)
+                        }.setNegativeButton("Back") { _, _ -> showGoogleActions() }
+                        .create().showWithDpadFocusHighlight()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.text = "Google calendars failed: ${e.message}"
+            }
+        }
+    }
+
+    private fun googleSettingsChanged(calendarId: String? = null) {
+        IcsFeedRefreshService.updateSchedule(this)
+        setResult(RESULT_OK)
+        val app = applicationContext
+        val screen = WeakReference(this)
+        googleSettingsExecutor.execute {
+            val error = try {
+                if (calendarId == null) GoogleReminders.cancelAll(app)
+                else GoogleReminders.cancelCalendar(app, calendarId)
+                if (GoogleSettings.enabled(app) && GoogleSettings.connected(app)) {
+                    GoogleReminders.reschedule(app)
+                }
+                null
+            } catch (e: Exception) {
+                android.util.Log.e("GoogleReminders", "Could not apply Google reminder settings", e)
+                e.message ?: "Unknown error"
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                val activity = screen.get()
+                if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
+                    activity.status.text = if (error == null) "Google settings saved" else "Google reminder sync failed: $error"
+                } else if (error != null) {
+                    Toast.makeText(app, "Google reminder sync failed: $error", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     private fun showLocalCalendars() {
         val calendars = try {
             LocalCalendarStore.get(this).calendars()
@@ -74,12 +171,13 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     }
 
     private fun showLocalCalendarActions(calendar: LocalCalendar) {
-        val actions = if (calendar.id == LocalCalendarStore.DEFAULT_ID) arrayOf("Rename", "Export .ics")
-            else arrayOf("Rename", "Export .ics", "Delete")
+        val actions = if (calendar.id == LocalCalendarStore.DEFAULT_ID) arrayOf("Rename", "Export .ics", "Export to Google")
+            else arrayOf("Rename", "Export .ics", "Export to Google", "Delete")
         AlertDialog.Builder(this).setTitle(calendar.name)
             .setItems(actions) { _, selected ->
                 if (selected == 0) editLocalCalendar(calendar)
                 else if (selected == 1) exporter.calendar(calendar)
+                else if (selected == 2) GoogleExportFlow(this) { setResult(RESULT_OK) }.calendar(calendar)
                 else {
                     AlertDialog.Builder(this).setTitle("Delete calendar?")
                         .setMessage("Delete ${calendar.name} and all its events?")
@@ -251,12 +349,31 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         scope.launch {
             status.text = "Syncing..."
             var failures = 0
+            var googleFailure: String? = null
             withContext(Dispatchers.IO) {
                 repository.feeds().filter { it.enabled }.forEach {
                     try { repository.refresh(it) } catch (_: Exception) { failures++ }
                 }
+                if (GoogleSettings.enabled(this@IcsFeedManagerActivity) && GoogleSettings.connected(this@IcsFeedManagerActivity)) {
+                    try {
+                        val today = java.time.LocalDate.now()
+                        val result = GoogleCalendarRepository(this@IcsFeedManagerActivity)
+                            .refresh(today.minusDays(30), today.plusDays(60), true)
+                        if (result.failures.isNotEmpty()) googleFailure = result.failures.joinToString("; ")
+                        GoogleReminders.reschedule(this@IcsFeedManagerActivity)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        googleFailure = e.message ?: "Unknown error"
+                    }
+                }
             }
-            status.text = if (failures == 0) "All synced" else "$failures failed; cached kept"
+            status.text = when {
+                googleFailure != null && failures > 0 -> "$failures feeds failed; Google: $googleFailure"
+                googleFailure != null -> "Google sync failed: $googleFailure"
+                failures > 0 -> "$failures feeds failed; cached kept"
+                else -> "All synced"
+            }
             setResult(RESULT_OK)
         }
     }
