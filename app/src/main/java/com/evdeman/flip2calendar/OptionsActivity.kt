@@ -11,6 +11,8 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.AdapterView
+import android.widget.ScrollView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
@@ -36,13 +38,12 @@ class OptionsActivity : AppCompatActivity() {
     private lateinit var tvDaysCount: TextView
     private lateinit var btnDaysDown: Button
     private lateinit var btnDaysUp: Button
-    private lateinit var btnSave: Button
-    private lateinit var btnCancel: Button
     private lateinit var btnConfigureGoogle: Button
     private lateinit var tvUpdateStatus: TextView
     private lateinit var btnCheckUpdates: Button
     private lateinit var softKeys: SoftKeyBar
     private var currentPage = R.id.settingsHome
+    private var initialTheme = 0
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -51,7 +52,6 @@ class OptionsActivity : AppCompatActivity() {
 
     private var daysAhead = DEFAULT_DAYS_AHEAD
     private var historyDays = CalendarSettings.DEFAULT_HISTORY_DAYS
-    private val feedAlertChanges = mutableMapOf<String, Boolean>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CalendarSettings.applyTheme(this)
@@ -64,23 +64,22 @@ class OptionsActivity : AppCompatActivity() {
         tvDaysCount = findViewById(R.id.tvDaysCount)
         btnDaysDown = findViewById(R.id.btnDaysDown)
         btnDaysUp = findViewById(R.id.btnDaysUp)
-        btnSave = findViewById(R.id.btnSaveOptions)
-        btnCancel = findViewById(R.id.btnCancelOptions)
         btnConfigureGoogle = findViewById(R.id.btnConfigureGoogle)
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
         btnCheckUpdates = findViewById(R.id.btnCheckUpdates)
         softKeys = SoftKeyBar(this)
-        softKeys.set("Back", { goBack() }, "Save", { btnSave.performClick() })
+        softKeys.set("Back", { goBack() }, "", {})
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = goBack()
         })
         findViewById<Button>(R.id.btnAgenda).setOnClickListener {
-            setResult(RESULT_OK, Intent().putExtra(OPEN_AGENDA, true))
+            updateResult(openAgenda = true)
             finish()
         }
-        findViewById<Button>(R.id.btnViewSettings).setOnClickListener { showPage(R.id.settingsView, "View and appearance") }
-        findViewById<Button>(R.id.btnFeedSettings).setOnClickListener { showPage(R.id.settingsFeeds, "Calendars and feeds") }
-        findViewById<Button>(R.id.btnConnectionSettings).setOnClickListener { showPage(R.id.settingsConnections, "Connections and updates") }
+        findViewById<Button>(R.id.btnViewSettings).setOnClickListener { showPage(R.id.settingsView, "View") }
+        findViewById<Button>(R.id.btnFeedSettings).setOnClickListener { showPage(R.id.settingsFeeds, "Calendars") }
+        findViewById<Button>(R.id.btnConnectionSettings).setOnClickListener { showPage(R.id.settingsConnections, "Google") }
+        findViewById<Button>(R.id.btnUpdateSettings).setOnClickListener { showPage(R.id.settingsUpdates, "Updates") }
         findViewById<Button>(R.id.btnManageFeeds).setOnClickListener {
             startActivity(Intent(this, IcsFeedManagerActivity::class.java))
         }
@@ -107,8 +106,12 @@ class OptionsActivity : AppCompatActivity() {
 
         // Load current settings
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        initialTheme = savedInstanceState?.getInt("initialTheme") ?: CalendarSettings.themeIndex(this)
+        if (CalendarSettings.themeIndex(this) != initialTheme) updateResult()
         switchHolidays.isChecked = prefs.getBoolean(KEY_SHOW_HOLIDAYS, false)
         switchHideFuture.isChecked = prefs.getBoolean(KEY_HIDE_FUTURE, false)
+        val defaultAgenda = findViewById<Switch>(R.id.switchDefaultAgenda)
+        defaultAgenda.isChecked = prefs.getBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, false)
         daysAhead = prefs.getInt(KEY_DAYS_AHEAD, DEFAULT_DAYS_AHEAD)
         tvDaysCount.text = daysAhead.toString()
         historyDays = CalendarSettings.historyDays(this)
@@ -117,13 +120,52 @@ class OptionsActivity : AppCompatActivity() {
         if (syncIndex < 0) {
             Toast.makeText(this, "Invalid saved sync interval; select a new one", Toast.LENGTH_LONG).show()
         } else sync.setSelection(syncIndex)
-        val oldTheme = CalendarSettings.themeIndex(this)
-        theme.setSelection(oldTheme)
+        theme.setSelection(CalendarSettings.themeIndex(this))
+        switchHolidays.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(KEY_SHOW_HOLIDAYS, checked).apply()
+            updateResult()
+        }
+        switchHideFuture.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(KEY_HIDE_FUTURE, checked).apply()
+            updateResult()
+        }
+        defaultAgenda.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, checked).apply()
+            updateResult()
+        }
+        var ignoreInvalidSyncSelection = syncIndex < 0
+        sync.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                if (ignoreInvalidSyncSelection) {
+                    ignoreInvalidSyncSelection = false
+                    return
+                }
+                val value = CalendarSettings.syncIntervals[position]
+                if (value != CalendarSettings.syncMinutes(this@OptionsActivity)) {
+                    prefs.edit().putInt(CalendarSettings.KEY_SYNC_MINUTES, value).apply()
+                    IcsFeedRefreshService.updateSchedule(this@OptionsActivity)
+                    updateResult()
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>) = Unit
+        }
+        theme.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                if (position != CalendarSettings.themeIndex(this@OptionsActivity)) {
+                    prefs.edit().putInt(CalendarSettings.KEY_THEME, position).apply()
+                    updateResult()
+                    recreate()
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>) = Unit
+        }
 
         btnDaysDown.setOnClickListener {
             if (daysAhead > 1) {
                 daysAhead--
                 tvDaysCount.text = daysAhead.toString()
+                prefs.edit().putInt(KEY_DAYS_AHEAD, daysAhead).apply()
+                updateResult()
             }
         }
 
@@ -131,47 +173,54 @@ class OptionsActivity : AppCompatActivity() {
             if (daysAhead < 60) {
                 daysAhead++
                 tvDaysCount.text = daysAhead.toString()
+                prefs.edit().putInt(KEY_DAYS_AHEAD, daysAhead).apply()
+                updateResult()
             }
         }
         findViewById<Button>(R.id.btnHistoryDown).setOnClickListener {
-            if (historyDays > 0) history.text = (--historyDays).toString()
+            if (historyDays > 0) {
+                history.text = (--historyDays).toString()
+                prefs.edit().putInt(CalendarSettings.KEY_HISTORY_DAYS, historyDays).apply()
+                updateResult()
+            }
         }
         findViewById<Button>(R.id.btnHistoryUp).setOnClickListener {
-            if (historyDays < CalendarSettings.MAX_HISTORY_DAYS) history.text = (++historyDays).toString()
-        }
-
-        btnSave.setOnClickListener {
-            val selectedTheme = theme.selectedItemPosition
-            prefs.edit()
-                .putBoolean(KEY_SHOW_HOLIDAYS, switchHolidays.isChecked)
-                .putBoolean(KEY_HIDE_FUTURE, switchHideFuture.isChecked)
-                .putInt(KEY_DAYS_AHEAD, daysAhead)
-                .putInt(CalendarSettings.KEY_HISTORY_DAYS, historyDays)
-                .putInt(CalendarSettings.KEY_SYNC_MINUTES, CalendarSettings.syncIntervals[sync.selectedItemPosition])
-                .putInt(CalendarSettings.KEY_THEME, selectedTheme)
-                .apply()
-            val repository = IcsFeedRepository(this)
-            if (feedAlertChanges.isNotEmpty()) {
-                repository.save(repository.feeds().map { feed ->
-                    feedAlertChanges[feed.id]?.let { feed.copy(alertsEnabled = it) } ?: feed
-                })
+            if (historyDays < CalendarSettings.MAX_HISTORY_DAYS) {
+                history.text = (++historyDays).toString()
+                prefs.edit().putInt(CalendarSettings.KEY_HISTORY_DAYS, historyDays).apply()
+                updateResult()
             }
-            IcsFeedRefreshService.updateSchedule(this)
-            setResult(RESULT_OK, Intent().putExtra(CalendarSettings.KEY_THEME, selectedTheme != oldTheme))
-            finish()
         }
+        savedInstanceState?.getInt("settingsPage")?.let { page ->
+            val title = when (page) {
+                R.id.settingsView -> "View"
+                R.id.settingsFeeds -> "Calendars"
+                R.id.settingsConnections -> "Google"
+                R.id.settingsUpdates -> "Updates"
+                else -> "Settings"
+            }
+            showPage(page, title)
+        }
+    }
 
-        btnCancel.setOnClickListener {
-            finish()
-        }
+    private fun updateResult(openAgenda: Boolean = false) {
+        setResult(RESULT_OK, Intent().putExtra(OPEN_AGENDA, openAgenda)
+            .putExtra(CalendarSettings.KEY_THEME, CalendarSettings.themeIndex(this) != initialTheme))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("settingsPage", currentPage)
+        outState.putInt("initialTheme", initialTheme)
+        super.onSaveInstanceState(outState)
     }
 
     private fun showPage(id: Int, title: String) {
         currentPage = id
-        listOf(R.id.settingsHome, R.id.settingsView, R.id.settingsFeeds, R.id.settingsConnections).forEach {
+        listOf(R.id.settingsHome, R.id.settingsView, R.id.settingsFeeds, R.id.settingsConnections, R.id.settingsUpdates).forEach {
             findViewById<View>(it).visibility = if (it == id) View.VISIBLE else View.GONE
         }
         findViewById<TextView>(R.id.tvSettingsTitle).text = title
+        findViewById<ScrollView>(R.id.settingsScroll).scrollTo(0, 0)
         findViewById<View>(id).requestFocus()
     }
 
@@ -188,16 +237,19 @@ class OptionsActivity : AppCompatActivity() {
                 Toast.makeText(this, "Add a feed first", Toast.LENGTH_SHORT).show()
                 return
             }
-            val checked = BooleanArray(feeds.size) { feedAlertChanges[feeds[it].id] ?: feeds[it].alertsEnabled }
+            val checked = BooleanArray(feeds.size) { feeds[it].alertsEnabled }
             androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Feed alerts")
                 .setMultiChoiceItems(feeds.map { it.name }.toTypedArray(), checked) { _, which, enabled ->
                     checked[which] = enabled
+                    val repository = IcsFeedRepository(this)
+                    repository.save(repository.feeds().map {
+                        if (it.id == feeds[which].id) it.copy(alertsEnabled = enabled) else it
+                    })
+                    IcsFeedReminderScheduler.enqueueFeed(this, feeds[which].id)
+                    updateResult()
                 }
-                .setPositiveButton("Done") { _, _ ->
-                    feeds.forEachIndexed { index, feed -> feedAlertChanges[feed.id] = checked[index] }
-                }
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Done", null)
                 .create().showWithDpadFocusHighlight()
         }
 

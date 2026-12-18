@@ -4,8 +4,13 @@ import android.content.Context
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Switch
+import android.widget.Spinner
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -27,7 +32,7 @@ class OptionsScreenTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, width, height)
-        for (id in listOf(R.id.btnAgenda, R.id.btnViewSettings, R.id.btnFeedSettings, R.id.btnConnectionSettings)) {
+        for (id in listOf(R.id.btnViewSettings, R.id.btnFeedSettings, R.id.btnConnectionSettings, R.id.btnUpdateSettings)) {
             val row = activity.findViewById<Button>(id)
             val text = row.layout
             assertTrue("${row.text} is too short", row.height - row.compoundPaddingTop - row.compoundPaddingBottom >= text.height)
@@ -61,7 +66,7 @@ class OptionsScreenTest {
         assertEquals("30", count.text.toString())
         activity.findViewById<Button>(R.id.btnHistoryDown).performClick()
         assertEquals("29", count.text.toString())
-        activity.findViewById<Button>(R.id.btnConnectionSettings).performClick()
+        activity.findViewById<Button>(R.id.btnUpdateSettings).performClick()
         val root = activity.findViewById<View>(android.R.id.content)
         val width = (240 * activity.resources.displayMetrics.density).toInt()
         val height = (320 * activity.resources.displayMetrics.density).toInt()
@@ -73,6 +78,47 @@ class OptionsScreenTest {
         assertTrue(updates.width > width / 2)
         assertEquals(1, updates.layout.lineCount)
         assertEquals(0, updates.layout.getEllipsisCount(0))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun settingsApplyImmediatelyAndAgendaIsUnderView() {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val activity = controller.get()
+        activity.findViewById<Button>(R.id.btnViewSettings).performClick()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btnAgenda).visibility)
+        activity.findViewById<Switch>(R.id.switchDefaultAgenda).isChecked = true
+        activity.findViewById<Switch>(R.id.switchHolidays).isChecked = true
+        activity.findViewById<Button>(R.id.btnHistoryDown).performClick()
+        assertTrue(prefs.getBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, false))
+        assertTrue(prefs.getBoolean(OptionsActivity.KEY_SHOW_HOLIDAYS, false))
+        assertEquals(6, prefs.getInt(CalendarSettings.KEY_HISTORY_DAYS, -1))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun oceanRowsUseOceanSurfaceInsteadOfMaterialPurple() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putInt(CalendarSettings.KEY_THEME, 2).commit()
+        val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val row = controller.get().findViewById<Button>(R.id.btnViewSettings)
+        assertEquals(Color.parseColor("#174564"), (row.background as ColorDrawable).color)
+        assertNull(androidx.core.view.ViewCompat.getBackgroundTintList(row))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun themeChoicePersistsWithoutSaving() {
+        val context = RuntimeEnvironment.getApplication()
+        val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val activity = controller.get()
+        activity.findViewById<Button>(R.id.btnViewSettings).performClick()
+        activity.findViewById<Spinner>(R.id.spinnerTheme).setSelection(2)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(2, CalendarSettings.themeIndex(context))
         controller.pause().stop().destroy()
     }
 }

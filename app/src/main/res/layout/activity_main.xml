@@ -76,15 +76,15 @@
     <LinearLayout android:id="@+id/dayPanel" android:layout_width="match_parent"
         android:layout_height="40dp" android:orientation="horizontal" android:gravity="center_vertical"
         android:focusable="true">
-        <Button android:id="@+id/btnPreviousDay" android:layout_width="44dp"
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnPreviousDay" style="@style/CalendarToolbarItem" android:layout_width="44dp"
             android:layout_height="40dp" android:minWidth="0dp" android:minHeight="0dp"
-            android:padding="0dp" android:text="‹" />
+            android:layout_weight="0" android:padding="0dp" android:text="‹" />
         <TextView android:id="@+id/tvSelectedDate" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
-            android:textColor="#FFFFFF" android:textSize="16sp" />
-        <Button android:id="@+id/btnNextDay" android:layout_width="44dp"
+            android:textColor="#FFFFFF" android:textSize="14sp" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnNextDay" style="@style/CalendarToolbarItem" android:layout_width="44dp"
             android:layout_height="40dp" android:minWidth="0dp" android:minHeight="0dp"
-            android:padding="0dp" android:text="›" />
+            android:layout_weight="0" android:padding="0dp" android:text="›" />
     </LinearLayout>
     <LinearLayout android:id="@+id/weekStrip" android:layout_width="match_parent"
         android:layout_height="44dp" android:orientation="horizontal" android:visibility="gone" />
@@ -98,22 +98,22 @@
         android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="32dp"
             android:orientation="horizontal" android:gravity="center_vertical">
-            <Button android:id="@+id/btnPreviousMonth" android:layout_width="44dp"
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnPreviousMonth" style="@style/CalendarToolbarItem" android:layout_width="44dp"
                 android:layout_height="32dp" android:minHeight="0dp" android:minWidth="0dp"
-                android:padding="0dp" android:text="‹" />
+                android:layout_weight="0" android:padding="0dp" android:text="‹" />
             <TextView android:id="@+id/tvMonth" android:layout_width="0dp"
                 android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center" android:textColor="#FFFFFF" android:textSize="16sp" />
-            <Button android:id="@+id/btnNextMonth" android:layout_width="44dp"
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnNextMonth" style="@style/CalendarToolbarItem" android:layout_width="44dp"
                 android:layout_height="32dp" android:minHeight="0dp" android:minWidth="0dp"
-                android:padding="0dp" android:text="›" />
+                android:layout_weight="0" android:padding="0dp" android:text="›" />
         </LinearLayout>
         <LinearLayout android:id="@+id/monthWeekdays" android:layout_width="match_parent"
             android:layout_height="20dp" android:orientation="horizontal" />
         <GridView android:id="@+id/monthGrid" android:layout_width="match_parent"
             android:layout_height="0dp" android:layout_weight="1" android:numColumns="7"
             android:stretchMode="columnWidth" android:verticalSpacing="0dp"
-            android:drawSelectorOnTop="true" android:listSelector="@drawable/dropdown_item_selector"
+            android:drawSelectorOnTop="true" android:listSelector="?attr/calendarDropdownSelector"
             android:focusable="true" />
     </LinearLayout>
 

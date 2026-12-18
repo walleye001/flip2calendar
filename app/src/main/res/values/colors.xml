@@ -4,5 +4,6 @@
     <color name="white">#FFFFFFFF</color>
     <color name="item_focused">#2a4a7a</color>
     <color name="dropdown_focused">#804a9aff</color>
-    <color name="high_contrast_focused">#00517A</color>
+    <color name="high_contrast_focused">#5C5000</color>
+    <color name="plum_focused">#51305F</color>
 </resources>

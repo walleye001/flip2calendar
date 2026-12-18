@@ -2,6 +2,7 @@ package com.evdeman.flip2calendar
 
 import android.view.KeyEvent
 import android.view.View
+import android.content.Context
 import android.widget.Button
 import android.widget.ArrayAdapter
 import android.widget.GridView
@@ -22,6 +23,29 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
 class MainShortcutsTest {
+    @Test
+    fun agendaCanBeDefaultAndTopDateIsHidden() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, true).commit()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.mainTitle).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.dayPanel).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.listView).visibility)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun currentDayShowsTodayWithinCalendar() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_STAR))
+        assertTrue(activity.findViewById<TextView>(R.id.tvSelectedDate).text.toString().contains("TODAY"))
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.mainTitle).visibility)
+        controller.pause().stop().destroy()
+    }
+
     @Test
     fun dayAndWeekNavigateWithoutChangingAgendaHistory() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()

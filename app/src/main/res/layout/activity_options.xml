@@ -1,109 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:id="@+id/settingsScroll"
+    android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="?attr/calendarSurface">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="12dp">
-        <TextView android:id="@+id/tvSettingsTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="10dp">
+        <TextView android:id="@+id/tvSettingsTitle" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginBottom="8dp"
             android:text="Settings" android:textColor="#FFFFFF" android:textSize="20sp"
             android:textStyle="bold" />
         <LinearLayout android:id="@+id/settingsHome" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical">
-            <Button android:id="@+id/btnAgenda" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="Agenda view  ›" />
-            <Button android:id="@+id/btnViewSettings" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="View and appearance  ›" />
-            <Button android:id="@+id/btnFeedSettings" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="Calendars and feeds  ›" />
-            <Button android:id="@+id/btnConnectionSettings" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="Connections and updates  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnViewSettings" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="View  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnFeedSettings" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Calendars  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnConnectionSettings" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Google  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnUpdateSettings" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Updates  ›" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsView" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="* Today   # Navigation&#10;Right soft key: cycle views"
-            android:textColor="#CCCCCC" android:textSize="13sp" />
-
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Calendar view" android:textColor="#AACCFF" android:textStyle="bold"
-            android:textSize="16sp" android:layout_marginTop="12dp" />
-        <Switch android:id="@+id/switchHolidays"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Show holidays" android:textColor="#FFFFFF" android:textSize="16sp"
-            android:thumbTint="@color/switch_thumb" android:trackTint="@color/switch_track" />
-        <Switch android:id="@+id/switchHideFuture"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Hide future events" android:textColor="#FFFFFF" android:textSize="16sp"
-            android:thumbTint="@color/switch_thumb" android:trackTint="@color/switch_track" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="List: days ahead" android:textColor="#FFFFFF" android:textSize="16sp"
-            android:layout_marginTop="8dp" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center_vertical">
-            <Button android:id="@+id/btnDaysDown" android:layout_width="48dp"
-                android:layout_height="44dp" android:text="−" android:padding="0dp" />
-            <TextView android:id="@+id/tvDaysCount" android:layout_width="0dp"
-                android:layout_height="wrap_content" android:layout_weight="1"
-                android:textColor="#FFFFFF" android:gravity="center" android:textSize="18sp" />
-            <Button android:id="@+id/btnDaysUp" android:layout_width="48dp"
-                android:layout_height="44dp" android:text="+" android:padding="0dp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAgenda" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Open agenda  ›" />
+            <Switch android:id="@+id/switchDefaultAgenda" android:layout_width="match_parent"
+                android:layout_height="48dp" android:text="Start in agenda" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <Switch android:id="@+id/switchHolidays" android:layout_width="match_parent"
+                android:layout_height="48dp" android:text="Show holidays" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <Switch android:id="@+id/switchHideFuture" android:layout_width="match_parent"
+                android:layout_height="48dp" android:text="Hide future events" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:text="Agenda: days ahead" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnDaysDown" style="@style/CalendarMenuRow"
+                    android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:padding="0dp" android:text="−" />
+                <TextView android:id="@+id/tvDaysCount" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF" android:textSize="18sp" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnDaysUp" style="@style/CalendarMenuRow"
+                    android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:padding="0dp" android:text="+" />
+            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="Agenda: history (0–30)" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnHistoryDown" style="@style/CalendarMenuRow"
+                    android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:padding="0dp" android:text="−" />
+                <TextView android:id="@+id/tvHistoryCount" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF" android:textSize="18sp" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnHistoryUp" style="@style/CalendarMenuRow"
+                    android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:padding="0dp" android:text="+" />
+            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="48dp" />
         </LinearLayout>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="List: days of history (0–30)" android:textColor="#FFFFFF" android:textSize="16sp" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center_vertical">
-            <Button android:id="@+id/btnHistoryDown" android:layout_width="48dp"
-                android:layout_height="44dp" android:text="−" android:padding="0dp" />
-            <TextView android:id="@+id/tvHistoryCount" android:layout_width="0dp"
-                android:layout_height="wrap_content" android:layout_weight="1"
-                android:textColor="#FFFFFF" android:gravity="center" android:textSize="18sp" />
-            <Button android:id="@+id/btnHistoryUp" android:layout_width="48dp"
-                android:layout_height="44dp" android:text="+" android:padding="0dp" />
-        </LinearLayout>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp"
-            android:layout_marginTop="8dp" />
-        <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent"
-            android:layout_height="48dp" />
-        </LinearLayout>
-
         <LinearLayout android:id="@+id/settingsFeeds" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Feeds and alerts" android:textColor="#AACCFF" android:textStyle="bold"
-            android:textSize="16sp" android:layout_marginTop="16dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Feed auto-sync" android:textColor="#FFFFFF" android:textSize="16sp" />
-        <Spinner android:id="@+id/spinnerSync" android:layout_width="match_parent"
-            android:layout_height="48dp" />
-        <Button android:id="@+id/btnFeedAlerts" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:text="Feed alerts" />
-        <Button android:id="@+id/btnManageFeeds" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:text="Manage calendars and feeds" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Auto-sync" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <Spinner android:id="@+id/spinnerSync" android:layout_width="match_parent" android:layout_height="48dp"
+                android:layout_marginBottom="8dp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnFeedAlerts" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Feed alerts  ›" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnManageFeeds" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Manage feeds  ›" />
         </LinearLayout>
-
         <LinearLayout android:id="@+id/settingsConnections" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Connections and updates" android:textColor="#AACCFF" android:textStyle="bold"
-            android:textSize="16sp" android:layout_marginTop="16dp" />
-        <Button android:id="@+id/btnConfigureGoogle" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:text="Google Calendar setup" />
-        <Button android:id="@+id/btnCheckUpdates" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:text="Check for updates" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Hold Updates to check for beta releases." android:textColor="#CCCCCC"
-            android:textSize="13sp" />
-        <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnConfigureGoogle" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Google setup  ›" />
         </LinearLayout>
-        <Button android:id="@+id/btnSaveOptions" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:text="Save settings" />
-        <Button android:id="@+id/btnCancelOptions" style="@style/CalendarMenuRow" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:text="Cancel" />
+        <LinearLayout android:id="@+id/settingsUpdates" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCheckUpdates" style="@style/CalendarMenuRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Check for updates" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:text="Hold to check for beta." android:textColor="#CCCCCC" android:textSize="13sp" />
+            <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="14sp" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

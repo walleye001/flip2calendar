@@ -22,22 +22,22 @@
         android:background="?attr/calendarSurface"
         android:orientation="horizontal">
 
-        <Button android:id="@+id/btnAddFeed" style="?android:attr/buttonBarButtonStyle"
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAddFeed" style="@style/CalendarToolbarItem"
             android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
             android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
-            android:text="Add" android:textColor="#4a9aff" android:textSize="14sp" />
-        <Button android:id="@+id/btnEditFeed" style="?android:attr/buttonBarButtonStyle"
+            android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Add" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnEditFeed" style="@style/CalendarToolbarItem"
             android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
             android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
-            android:text="Edit" android:textColor="#4a9aff" android:textSize="14sp" />
-        <Button android:id="@+id/btnRefreshFeeds" style="?android:attr/buttonBarButtonStyle"
+            android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Edit" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnRefreshFeeds" style="@style/CalendarToolbarItem"
             android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
             android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
-            android:text="Sync" android:textColor="#4a9aff" android:textSize="14sp" />
-        <Button android:id="@+id/btnConfigureGoogleFromFeeds" style="?android:attr/buttonBarButtonStyle"
+            android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Sync" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnConfigureGoogleFromFeeds" style="@style/CalendarToolbarItem"
             android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
             android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
-            android:text="Google" android:textColor="#4a9aff" android:textSize="14sp" />
+            android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Google" />
     </LinearLayout>
 
     <TextView
@@ -61,11 +61,11 @@
         android:drawSelectorOnTop="false"
         android:listSelector="?attr/calendarListSelector"
         android:choiceMode="singleChoice" />
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnLocalCalendars"
         style="@style/CalendarMenuRow"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="wrap_content"
         android:text="Device calendars"
-        android:textSize="14sp" />
+        android:textSize="16sp" />
 </LinearLayout>

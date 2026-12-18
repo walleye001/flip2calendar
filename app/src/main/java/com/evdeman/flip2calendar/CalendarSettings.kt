@@ -11,8 +11,9 @@ object CalendarSettings {
     const val DEFAULT_SYNC_MINUTES = 60
     const val KEY_HIGH_CONTRAST = "high_contrast"
     const val KEY_THEME = "theme"
+    const val KEY_DEFAULT_AGENDA = "default_agenda"
     val syncIntervals = listOf(0, 15, 60, 360, 720, 1440)
-    val themeNames = listOf("Dark", "High contrast blue", "Ocean", "Plum")
+    val themeNames = listOf("Dark", "High contrast yellow", "Ocean", "Plum")
 
     fun historyDays(context: Context): Int =
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)

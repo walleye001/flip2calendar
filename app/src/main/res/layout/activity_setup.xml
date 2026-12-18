@@ -27,7 +27,7 @@
             android:textSize="16sp"
             android:layout_marginBottom="24dp"/>
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnRemoteFeeds"
             style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
@@ -123,7 +123,7 @@
             android:padding="8dp"
             android:layout_marginBottom="24dp"/>
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnSaveCredentials"
             style="@style/CalendarMenuRow"
             android:layout_width="match_parent"

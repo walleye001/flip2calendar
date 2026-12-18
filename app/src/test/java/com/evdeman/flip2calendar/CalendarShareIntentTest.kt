@@ -13,6 +13,19 @@ import org.robolectric.annotation.Config
 @Config(sdk = [29])
 class CalendarShareIntentTest {
     @Test
+    fun textFallbackTargetsMessagingAndTextSharingWithoutPretendingToBeAFile() {
+        val ics = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"
+        val text = calendarTextIntent(ics, false)
+        assertEquals(Intent.ACTION_SEND, text.action)
+        assertEquals("text/plain", text.type)
+        assertEquals(ics, text.getStringExtra(Intent.EXTRA_TEXT))
+        val sms = calendarTextIntent(ics, true)
+        assertEquals(Intent.ACTION_SENDTO, sms.action)
+        assertEquals("smsto", sms.data?.scheme)
+        assertEquals(ics, sms.getStringExtra("sms_body"))
+    }
+
+    @Test
     fun sharesCalendarAttachmentWithPermissionForBothTargetTypes() {
         val uri = Uri.parse("content://example/calendar.ics")
         for (type in listOf("text/calendar", "application/octet-stream")) {

@@ -186,14 +186,13 @@ class MainActivity : AppCompatActivity() {
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
-            if (result.data?.getBooleanExtra(OptionsActivity.OPEN_AGENDA, false) == true) {
-                selectView(CalendarView.AGENDA)
-                return@registerForActivityResult
-            }
+            val openAgenda = result.data?.getBooleanExtra(OptionsActivity.OPEN_AGENDA, false) == true
             if (result.data?.getBooleanExtra(CalendarSettings.KEY_THEME, false) == true) {
+                if (openAgenda) intent.putExtra(OptionsActivity.OPEN_AGENDA, true)
                 recreate()
                 return@registerForActivityResult
             }
+            if (openAgenda) selectView(CalendarView.AGENDA)
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)
             if (accessToken != null) {
                 fetchCalendarEvents(accessToken)
@@ -247,12 +246,17 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnPreviousMonth).setOnClickListener { changeMonth(-1) }
         findViewById<Button>(R.id.btnNextMonth).setOnClickListener { changeMonth(1) }
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        findViewById<View>(R.id.mainTitle).visibility = View.GONE
         updateTitle()
 
         tvOptions.setOnClickListener {
             optionsLauncher.launch(Intent(this, OptionsActivity::class.java))
         }
-        dayPanel.requestFocus()
+        val openAgenda = intent.getBooleanExtra(OptionsActivity.OPEN_AGENDA, false)
+        intent.removeExtra(OptionsActivity.OPEN_AGENDA)
+        if (openAgenda || prefs.getBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, false)) {
+            selectView(CalendarView.AGENDA)
+        } else dayPanel.requestFocus()
         getSharedPreferences(IcsFeedRepository.PREFS_NAME, Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(feedCacheListener)
         IcsFeedRefreshService.updateSchedule(this)
@@ -611,7 +615,7 @@ class MainActivity : AppCompatActivity() {
     private fun selectView(view: CalendarView) {
         viewMode = view
         displayedMonth = YearMonth.from(selectedDay)
-        findViewById<View>(R.id.mainTitle).visibility = if (monthMode) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.mainTitle).visibility = View.GONE
         monthPanel.visibility = if (monthMode) View.VISIBLE else View.GONE
         listView.visibility = if (monthMode) View.GONE else View.VISIBLE
         dayPanel.visibility = if (view == CalendarView.DAY || view == CalendarView.WEEK) View.VISIBLE else View.GONE
@@ -781,7 +785,9 @@ class MainActivity : AppCompatActivity() {
             if (filtered.isEmpty()) View.VISIBLE else View.GONE
         } else if (filtered.any { it.dateKey == todayKey }) View.GONE else View.VISIBLE
         if (monthMode) updateMonthGrid()
-        findViewById<TextView>(R.id.tvSelectedDate).text = selectedDay.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+        val dateLabel = selectedDay.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+        findViewById<TextView>(R.id.tvSelectedDate).text =
+            if (viewMode == CalendarView.DAY && selectedDay == LocalDate.now()) "$dateLabel · TODAY" else dateLabel
         if (viewMode == CalendarView.WEEK) {
             weekStrip.removeAllViews()
             for (offset in 0..6) {

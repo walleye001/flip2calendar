@@ -10,9 +10,9 @@ The remote iCalendar changes described below are independent modifications and a
 - Add, edit, remove, enable, disable, and manually refresh feeds; configure background checks from 15 minutes to 24 hours, or turn them off.
 - Cached feed events remain available if a later refresh fails.
 - Remote events are displayed in the existing calendar and marked read-only.
-- Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. The multi-day agenda is available from Settings, with 0–30 days of history.
+- Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. Open the agenda or set it as the startup view under **Settings > View**, with 0–30 days of history.
 - Press **\*** for today, **#** for the top navigation, and the left soft key for a new event. The right soft key cycles Day → Week → Month → Today. In Month view, select a date to open its day.
-- Choose dark, high-contrast blue, ocean, or plum in Settings.
+- Choose dark, high-contrast yellow, ocean, or plum in Settings. Changes apply immediately.
 - Share event text or export an event as an iCalendar file. Use emoji tags and customizable reminders on local and Google events.
 - Create events without Google using the built-in Device calendar, or add more local calendars.
 - Toolbar actions and controls have a visible D-pad focus outline.
@@ -23,7 +23,7 @@ Current fork releases: [walleye001/flip2calendar releases](https://github.com/wa
 
 ## Remote iCalendar feeds
 
-1. Open **Settings > Calendars and feeds > Manage calendars and feeds**.
+1. Open **Settings > Calendars > Manage feeds**.
 2. Choose **Add** and enter an optional calendar name and feed URL.
 3. Use **Edit** to change or remove a feed, select a feed to enable or disable it, or use **Sync** to refresh enabled feeds.
 
@@ -33,7 +33,7 @@ Background checks are scheduled by Android and may be delayed by battery or netw
 
 ### Alerts
 
-Feed alerts are enabled by default and can be changed individually under **Settings > Calendars and feeds > Feed alerts**. A feed event's supported `VALARM` triggers take precedence; otherwise, timed events alert 10 minutes before, and all-day events alert at 6 PM the previous day. Relative start/end triggers, absolute date-time triggers, and repeated alarms are supported. Unsupported triggers are logged and do not receive a default alert.
+Feed alerts are enabled by default and can be changed individually under **Settings > Calendars > Feed alerts**. A feed event's supported `VALARM` triggers take precedence; otherwise, timed events alert 10 minutes before, and all-day events alert at 6 PM the previous day. Relative start/end triggers, absolute date-time triggers, and repeated alarms are supported. Unsupported triggers are logged and do not receive a default alert.
 
 Feed alarms are scheduled from cached events up to 60 days ahead and restored after reboot. Refresh the feed or open the app to schedule later events, especially if automatic sync is off. Google popup reminders use the event's overrides or calendar defaults and are refreshed when the app loads or an event is saved. Google reminder updates require network access; on Android 15 and later, open the app after reboot to restore them. Android notification permission, exact-alarm permission, battery restrictions, and device settings can affect delivery; when exact alarms are unavailable, reminders may arrive late.
 
@@ -41,17 +41,17 @@ After upgrading from an earlier version, reboot and reopen the app to clear any 
 
 ## Device calendars
 
-The Device calendar works offline and needs no Google account. In **Settings > Calendars and feeds > Manage calendars and feeds > Device calendars**, add or rename local calendars, or delete an added calendar and its events. Select a device calendar when creating an event. Local events support reminders, emoji tags, and weekly, monthly, or yearly recurrence; a single recurring occurrence can be edited or deleted without changing the others.
+The Device calendar works offline and needs no Google account. In **Settings > Calendars > Manage feeds > Device calendars**, add or rename local calendars, or delete an added calendar and its events. Select a device calendar when creating an event. Local events support reminders, emoji tags, and weekly, monthly, or yearly recurrence; a single recurring occurrence can be edited or deleted without changing the others.
 
 Export a local calendar from its menu, or choose **Share > Export .ics** in event details. For a recurring local event, choose one occurrence or the entire series. After saving a file, the app offers to delete the exported local events only with confirmation. Sharing cannot confirm delivery, and a canceled or unconfirmed share keeps the events. Verify the file on the other device before deleting. Timed device events use floating local time.
 
-Choose **Share file with more apps** to try messaging apps that accept generic file attachments; availability and delivery depend on the app and carrier. If it is unavailable, save the `.ics` file and attach it in a messaging or email app. Android Bluetooth file transfer can remain available in the share sheet, but iPhone AirDrop is for Apple devices and is not ordinary Android Bluetooth file transfer.
+Choose **Share file with more apps** to try messaging apps that accept generic file attachments; availability and delivery depend on the app and carrier. **Share calendar text** and **Text message** send the iCalendar contents as text, not an importable file attachment, and long calendars may require many messages. To send a file instead, save the `.ics` file and attach it in a compatible app. Android Bluetooth file transfer can remain available in the share sheet, but iPhone AirDrop is for Apple devices and is not ordinary Android Bluetooth file transfer.
 
 Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
 
 ## App updates
 
-Press **Settings > Connections and updates > Check for updates** for stable releases, or hold that control to check for beta releases. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
+Press **Settings > Updates > Check for updates** for stable releases, or hold that control to check for beta releases. Beta checks only offer newer, versioned prereleases; Android still requires confirmation and permission to install APKs. Replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
 
 The app's original Google/Android behavior remains available; see the [upstream README](https://github.com/jevdemon/flip2calendar#readme) for general usage and device guidance.
 
@@ -71,7 +71,7 @@ Google setup instructions in this fork are intentionally kept brief to avoid dup
 Download a test APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
 
 ```text
-adb install -r flip2calendar-v1.9.apk
+adb install -r flip2calendar-v1.9.1.apk
 ```
 
 Enable **Install from unknown sources** if required by the device.

@@ -21,6 +21,10 @@ internal fun calendarShareIntent(uri: Uri, mimeType: String): Intent = Intent(In
     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }
 
+internal fun calendarTextIntent(contents: String, sms: Boolean): Intent =
+    if (sms) Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", contents)
+    else Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, contents)
+
 internal class IcsExportController(private val activity: AppCompatActivity, private val onChanged: () -> Unit = {}) {
     private data class Export(
         val name: String,
@@ -112,13 +116,30 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
 
     private fun chooseDestination(export: Export) {
         AlertDialog.Builder(activity).setTitle("Export .ics")
-            .setItems(arrayOf("Share calendar file", "Share file with more apps", "Save file")) { _, index ->
+            .setItems(arrayOf("Share calendar file", "Share file with more apps", "Share calendar text", "Text message", "Save file")) { _, index ->
                 when (index) {
                     0 -> share(export, "text/calendar")
                     1 -> share(export, "application/octet-stream")
+                    2 -> shareAsText(export, sms = false)
+                    3 -> shareAsText(export, sms = true)
                     else -> save(export)
                 }
             }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
+    }
+
+    private fun shareAsText(export: Export, sms: Boolean) {
+        AlertDialog.Builder(activity).setTitle("Send calendar text?")
+            .setMessage("This sends the calendar contents as text, not an .ics attachment. Long calendars may require many messages. To import a file, use Save file or a compatible sharing app.")
+            .setPositiveButton("Continue") { _, _ ->
+                val target = calendarTextIntent(export.contents, sms)
+                val intent = if (sms) target else Intent.createChooser(target, "Share calendar text")
+                try {
+                    activity.startActivity(intent)
+                } catch (e: ActivityNotFoundException) {
+                    notify("No messaging app is available")
+                }
+            }
+            .setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
     }
 
     private fun save(export: Export) {

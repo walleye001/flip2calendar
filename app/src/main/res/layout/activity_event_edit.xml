@@ -108,7 +108,7 @@
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnDate"
             style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
@@ -150,7 +150,7 @@
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnStartTime"
             style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
@@ -169,7 +169,7 @@
             android:textStyle="bold"
             android:layout_marginTop="20dp"/>
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnEndTime"
             style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
@@ -353,7 +353,7 @@
             android:orientation="vertical"
             android:layout_marginTop="28dp">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnSave"
                 style="@style/CalendarMenuRow"
                 android:layout_width="match_parent"
@@ -363,7 +363,7 @@
                 android:textSize="16sp"
                 />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnDelete"
                 style="@style/CalendarMenuRow"
                 android:layout_width="match_parent"
