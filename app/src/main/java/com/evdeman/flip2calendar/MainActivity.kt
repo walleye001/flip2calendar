@@ -789,7 +789,7 @@ class MainActivity : AppCompatActivity() {
         val items = mutableListOf<ListItem>()
         var lastDate = ""
         for (event in filtered) {
-            if (event.dateKey != lastDate) {
+            if (viewMode == CalendarView.AGENDA && event.dateKey != lastDate) {
                 items.add(ListItem.DateHeader(formatDateHeader(event.dateKey)))
                 lastDate = event.dateKey
             }
@@ -901,7 +901,8 @@ class MainActivity : AppCompatActivity() {
         listView.post {
             if (listView.adapter === adapter && position >= 0) {
                 val top = if (restoredPosition >= 0 && previousTop != null) previousTop
-                    else (32 * resources.displayMetrics.density).toInt()
+                    else if (viewMode == CalendarView.AGENDA) (32 * resources.displayMetrics.density).toInt()
+                    else 0
                 listView.setSelectionFromTop(position, top)
                 if ((!userNavigated || restoreEventFocus) && !monthMode) listView.requestFocus()
             }

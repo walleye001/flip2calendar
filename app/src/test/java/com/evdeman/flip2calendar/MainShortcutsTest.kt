@@ -3,6 +3,7 @@ package com.evdeman.flip2calendar
 import android.view.KeyEvent
 import android.view.View
 import android.content.Context
+import android.content.Intent
 import android.widget.Button
 import android.widget.ArrayAdapter
 import android.widget.GridView
@@ -15,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.time.YearMonth
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -23,6 +25,47 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
 class MainShortcutsTest {
+    @Test
+    fun dayAndWeekOmitEventDateHeadersWhileAgendaKeepsThem() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putBoolean(CalendarSettings.KEY_DEFAULT_AGENDA, false).commit()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val today = LocalDate.now()
+        fun event(name: String, date: LocalDate) =
+            CalendarEvent(name, "", "", true, "Calendar", 0, false, date.toString())
+        val events = mutableListOf(event("Today", today), event("Tomorrow", today.plusDays(1)))
+        fun render(activity: MainActivity): List<Any> {
+            ReflectionHelpers.setField(activity, "allEvents", events)
+            ReflectionHelpers.callInstanceMethod<Void>(activity, "renderEvents")
+            val adapter = activity.findViewById<ListView>(R.id.listView).adapter
+            return (0 until adapter.count).map { adapter.getItem(it) }
+        }
+        assertEquals(listOf(ListItem.Event(events[0])), render(activity))
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.dayPanel).visibility)
+        assertTrue(activity.findViewById<TextView>(R.id.tvSelectedDate).text.isNotEmpty())
+
+        activity.findViewById<TextView>(R.id.tvWeekView).performClick()
+        assertEquals(listOf(ListItem.Event(events[0])), render(activity))
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.dayPanel).visibility)
+        controller.pause().stop().destroy()
+
+        val intent = Intent(context, MainActivity::class.java).putExtra(OptionsActivity.OPEN_AGENDA, true)
+        val agendaController = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        val agendaActivity = agendaController.get()
+        val agenda = render(agendaActivity)
+        assertEquals(4, agenda.size)
+        assertTrue(agenda[0] is ListItem.DateHeader)
+        assertEquals(ListItem.Event(events[0]), agenda[1])
+        assertTrue(agenda[2] is ListItem.DateHeader)
+        assertEquals(ListItem.Event(events[1]), agenda[3])
+        assertEquals(View.GONE, agendaActivity.findViewById<View>(R.id.dayPanel).visibility)
+        agendaActivity.findViewById<TextView>(R.id.tvDayView).performClick()
+        assertEquals(listOf(ListItem.Event(events[0])), render(agendaActivity))
+        agendaController.pause().stop().destroy()
+    }
+
     @Test
     fun allDayEventsComeFirstWithinEachDay() {
         fun event(name: String, date: String, allDay: Boolean) =
