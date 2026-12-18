@@ -96,7 +96,6 @@ class EventEditActivity : AppCompatActivity() {
     private lateinit var labelEndTime: TextView
     private lateinit var btnSave: Button
     private lateinit var btnDelete: Button
-    private lateinit var btnCancel: Button
     private lateinit var cbReminder1: CheckBox
     private lateinit var cbReminder2: CheckBox
     private lateinit var cbReminder3: CheckBox
@@ -155,7 +154,6 @@ class EventEditActivity : AppCompatActivity() {
         labelEndTime = findViewById(R.id.labelEndTime)
         btnSave = findViewById(R.id.btnSave)
         btnDelete = findViewById(R.id.btnDelete)
-        btnCancel = findViewById(R.id.btnCancel)
         cbReminder1 = findViewById(R.id.cbReminder1)
         cbReminder2 = findViewById(R.id.cbReminder2)
         cbReminder3 = findViewById(R.id.cbReminder3)
@@ -302,7 +300,6 @@ class EventEditActivity : AppCompatActivity() {
         }
 
         btnSave.setOnClickListener { saveEvent() }
-        btnCancel.setOnClickListener { finish() }
         btnDelete.setOnClickListener { confirmDelete() }
 
         loadCalendars()

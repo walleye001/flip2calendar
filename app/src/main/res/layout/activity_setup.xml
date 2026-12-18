@@ -29,12 +29,12 @@
 
         <Button
             android:id="@+id/btnRemoteFeeds"
+            style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Use Remote iCalendar Feeds"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
-            android:backgroundTint="#2a4a7a"
             android:layout_marginBottom="24dp"/>
 
         <TextView
@@ -125,12 +125,12 @@
 
         <Button
             android:id="@+id/btnSaveCredentials"
+            style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Save and Continue"
             android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:backgroundTint="#2a4a7a"/>
+            android:textSize="16sp"/>
 
     </LinearLayout>
 

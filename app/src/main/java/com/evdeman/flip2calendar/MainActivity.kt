@@ -175,6 +175,7 @@ class MainActivity : AppCompatActivity() {
     private var lastSelectedEvent: CalendarEvent? = null
     private var displayedDay: String? = null
     private var firstResume = true
+    private var maintainDayFocus = false
     private val feedCacheListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key?.startsWith(IcsFeedRepository.CACHE_PREFIX) == true) {
             loadRemoteFeeds(refresh = false, fetchIfMissing = false)
@@ -225,7 +226,7 @@ class MainActivity : AppCompatActivity() {
         tvWeekView = findViewById(R.id.tvWeekView)
         tvOptions = findViewById(R.id.tvOptions)
         softKeys = SoftKeyBar(this)
-        softKeys.set("+New", { newEvent() }, "Month", { selectView(if (monthMode) CalendarView.DAY else CalendarView.MONTH) })
+        softKeys.set("+New", { newEvent() }, "Week", { cycleView() })
         monthPanel = findViewById(R.id.monthPanel)
         monthGrid = findViewById(R.id.monthGrid)
         monthLabel = findViewById(R.id.tvMonth)
@@ -233,7 +234,10 @@ class MainActivity : AppCompatActivity() {
         monthGrid.onItemClickListener = android.widget.AdapterView.OnItemClickListener { parent, _, position, _ ->
             val date = parent.getItemAtPosition(position) as? LocalDate ?: return@OnItemClickListener
             selectedDay = date
-            renderEvents()
+            selectView(CalendarView.DAY)
+        }
+        monthGrid.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (monthMode && bottom - top != oldBottom - oldTop) updateMonthGrid()
         }
         tvDayView.setOnClickListener { selectView(CalendarView.DAY) }
         tvMonthView.setOnClickListener { selectView(CalendarView.MONTH) }
@@ -609,6 +613,7 @@ class MainActivity : AppCompatActivity() {
         displayedMonth = YearMonth.from(selectedDay)
         findViewById<View>(R.id.mainTitle).visibility = if (monthMode) View.GONE else View.VISIBLE
         monthPanel.visibility = if (monthMode) View.VISIBLE else View.GONE
+        listView.visibility = if (monthMode) View.GONE else View.VISIBLE
         dayPanel.visibility = if (view == CalendarView.DAY || view == CalendarView.WEEK) View.VISIBLE else View.GONE
         weekStrip.visibility = if (view == CalendarView.WEEK) View.VISIBLE else View.GONE
         val downTarget = when (view) {
@@ -618,19 +623,37 @@ class MainActivity : AppCompatActivity() {
         }
         listOf(tvDayView, tvMonthView, tvWeekView, tvOptions).forEach { it.nextFocusDownId = downTarget }
         listView.nextFocusUpId = if (monthMode) R.id.monthGrid else R.id.tvDayView
-        softKeys.set("+New", { newEvent() }, if (monthMode) "Day" else "Month",
-            { selectView(if (monthMode) CalendarView.DAY else CalendarView.MONTH) })
+        softKeys.set("+New", { newEvent() }, when (view) {
+            CalendarView.DAY -> "Week"
+            CalendarView.WEEK -> "Month"
+            CalendarView.MONTH -> "Today"
+            CalendarView.AGENDA -> "Day"
+        }, { cycleView() })
         userNavigated = true
         lastSelectedEvent = null
         reloadViewRange()
         if (monthMode) monthGrid.requestFocus() else if (view == CalendarView.AGENDA) listView.requestFocus() else dayPanel.requestFocus()
     }
 
+    private fun cycleView() {
+        when (viewMode) {
+            CalendarView.DAY -> selectView(CalendarView.WEEK)
+            CalendarView.WEEK -> selectView(CalendarView.MONTH)
+            CalendarView.MONTH -> {
+                selectedDay = LocalDate.now()
+                selectView(CalendarView.DAY)
+            }
+            CalendarView.AGENDA -> selectView(CalendarView.DAY)
+        }
+    }
+
     private fun changeDay(amount: Long) {
+        maintainDayFocus = listView.hasFocus() || (dayPanel.hasFocus() && maintainDayFocus)
         selectedDay = selectedDay.plusDays(amount)
         displayedMonth = YearMonth.from(selectedDay)
         lastSelectedEvent = null
         reloadViewRange()
+        if (maintainDayFocus && !listView.hasFocus()) dayPanel.requestFocus()
     }
 
     private fun newEvent() {
@@ -710,10 +733,11 @@ class MainActivity : AppCompatActivity() {
                 val date = cells[position]
                 return TextView(this@MainActivity).apply {
                     layoutParams = android.widget.AbsListView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, (16 * resources.displayMetrics.density).toInt()
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        (monthGrid.height / 6).coerceAtLeast((28 * resources.displayMetrics.density).toInt())
                     )
                     gravity = android.view.Gravity.CENTER
-                    textSize = 11f
+                    textSize = 16f
                     text = if (date == null) "" else "${date.dayOfMonth}${if (date.toString() in marked) "•" else ""}"
                     setTextColor(if (date == selectedDay) Color.YELLOW else Color.WHITE)
                 }
@@ -753,7 +777,7 @@ class MainActivity : AppCompatActivity() {
             }
             items.add(ListItem.Event(event))
         }
-        tvStatus.visibility = if (viewMode != CalendarView.AGENDA) {
+        tvStatus.visibility = if (monthMode) View.GONE else if (viewMode != CalendarView.AGENDA) {
             if (filtered.isEmpty()) View.VISIBLE else View.GONE
         } else if (filtered.any { it.dateKey == todayKey }) View.GONE else View.VISIBLE
         if (monthMode) updateMonthGrid()
@@ -832,6 +856,7 @@ class MainActivity : AppCompatActivity() {
             override fun isEnabled(position: Int) = items[position] is ListItem.Event
         }
 
+        val restoreEventFocus = !monthMode && (listView.hasFocus() || (maintainDayFocus && dayPanel.hasFocus()))
         listView.adapter = adapter
         listView.setOnItemClickListener { _, _, position, _ ->
             val item = items[position]
@@ -858,8 +883,9 @@ class MainActivity : AppCompatActivity() {
                 val top = if (restoredPosition >= 0 && previousTop != null) previousTop
                     else (32 * resources.displayMetrics.density).toInt()
                 listView.setSelectionFromTop(position, top)
-                if (!userNavigated && !monthMode) listView.requestFocus()
+                if ((!userNavigated || restoreEventFocus) && !monthMode) listView.requestFocus()
             }
+            if (listView.adapter === adapter && restoreEventFocus && position < 0) dayPanel.requestFocus()
         }
     }
 

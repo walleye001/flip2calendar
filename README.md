@@ -11,7 +11,7 @@ The remote iCalendar changes described below are independent modifications and a
 - Cached feed events remain available if a later refresh fails.
 - Remote events are displayed in the existing calendar and marked read-only.
 - Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. The multi-day agenda is available from Settings, with 0–30 days of history.
-- Press **\*** for today, **#** for the top navigation, the left soft key for a new event, and the right soft key for month/day view. The bottom bar shows the current soft-key actions.
+- Press **\*** for today, **#** for the top navigation, and the left soft key for a new event. The right soft key cycles Day → Week → Month → Today. In Month view, select a date to open its day.
 - Choose dark, high-contrast blue, ocean, or plum in Settings.
 - Share event text or export an event as an iCalendar file. Use emoji tags and customizable reminders on local and Google events.
 - Create events without Google using the built-in Device calendar, or add more local calendars.
@@ -45,6 +45,8 @@ The Device calendar works offline and needs no Google account. In **Settings > C
 
 Export a local calendar from its menu, or choose **Share > Export .ics** in event details. For a recurring local event, choose one occurrence or the entire series. After saving a file, the app offers to delete the exported local events only with confirmation. Sharing cannot confirm delivery, and a canceled or unconfirmed share keeps the events. Verify the file on the other device before deleting. Timed device events use floating local time.
 
+Choose **Share file with more apps** to try messaging apps that accept generic file attachments; availability and delivery depend on the app and carrier. If it is unavailable, save the `.ics` file and attach it in a messaging or email app. Android Bluetooth file transfer can remain available in the share sheet, but iPhone AirDrop is for Apple devices and is not ordinary Android Bluetooth file transfer.
+
 Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
 
 ## App updates
@@ -69,7 +71,7 @@ Google setup instructions in this fork are intentionally kept brief to avoid dup
 Download a test APK from the [fork releases](https://github.com/walleye001/flip2calendar/releases), then install with ADB:
 
 ```text
-adb install -r flip2calendar-v1.8.apk
+adb install -r flip2calendar-v1.9.apk
 ```
 
 Enable **Install from unknown sources** if required by the device.

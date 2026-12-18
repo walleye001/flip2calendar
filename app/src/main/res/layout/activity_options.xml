@@ -13,19 +13,19 @@
             android:textStyle="bold" />
         <LinearLayout android:id="@+id/settingsHome" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical">
-            <Button android:id="@+id/btnAgenda" android:layout_width="match_parent"
-                android:layout_height="52dp" android:text="Agenda view" />
-            <Button android:id="@+id/btnViewSettings" android:layout_width="match_parent"
-                android:layout_height="52dp" android:text="View and appearance  ›" />
-            <Button android:id="@+id/btnFeedSettings" android:layout_width="match_parent"
-                android:layout_height="52dp" android:text="Calendars and feeds  ›" />
-            <Button android:id="@+id/btnConnectionSettings" android:layout_width="match_parent"
-                android:layout_height="52dp" android:text="Connections and updates  ›" />
+            <Button android:id="@+id/btnAgenda" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="Agenda view  ›" />
+            <Button android:id="@+id/btnViewSettings" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="View and appearance  ›" />
+            <Button android:id="@+id/btnFeedSettings" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="Calendars and feeds  ›" />
+            <Button android:id="@+id/btnConnectionSettings" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="Connections and updates  ›" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsView" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="* Today   # Navigation&#10;Right soft key: Month/Day"
+            android:text="* Today   # Navigation&#10;Right soft key: cycle views"
             android:textColor="#CCCCCC" android:textSize="13sp" />
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -80,10 +80,10 @@
             android:text="Feed auto-sync" android:textColor="#FFFFFF" android:textSize="16sp" />
         <Spinner android:id="@+id/spinnerSync" android:layout_width="match_parent"
             android:layout_height="48dp" />
-        <Button android:id="@+id/btnFeedAlerts" android:layout_width="match_parent"
-            android:layout_height="48dp" android:text="Feed alerts" android:textSize="14sp" />
-        <Button android:id="@+id/btnManageFeeds" android:layout_width="match_parent"
-            android:layout_height="48dp" android:text="Manage calendars and feeds" android:textSize="14sp" />
+        <Button android:id="@+id/btnFeedAlerts" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Feed alerts" />
+        <Button android:id="@+id/btnManageFeeds" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Manage calendars and feeds" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/settingsConnections" android:layout_width="match_parent"
@@ -91,19 +91,19 @@
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Connections and updates" android:textColor="#AACCFF" android:textStyle="bold"
             android:textSize="16sp" android:layout_marginTop="16dp" />
-        <Button android:id="@+id/btnConfigureGoogle" android:layout_width="match_parent"
-            android:layout_height="48dp" android:text="Google Calendar setup" android:textSize="14sp" />
-        <Button android:id="@+id/btnCheckUpdates" android:layout_width="match_parent"
-            android:layout_height="48dp" android:text="Check for updates" android:textSize="14sp" />
+        <Button android:id="@+id/btnConfigureGoogle" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Google Calendar setup" />
+        <Button android:id="@+id/btnCheckUpdates" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Check for updates" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Hold Updates to check for beta releases." android:textColor="#CCCCCC"
             android:textSize="13sp" />
         <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="14sp" />
         </LinearLayout>
-        <Button android:id="@+id/btnSaveOptions" android:layout_width="match_parent"
-            android:layout_height="48dp" android:text="Save settings" />
-        <Button android:id="@+id/btnCancelOptions" android:layout_width="match_parent"
-            android:layout_height="48dp" android:text="Cancel" />
+        <Button android:id="@+id/btnSaveOptions" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Save settings" />
+        <Button android:id="@+id/btnCancelOptions" style="@style/CalendarMenuRow" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Cancel" />
     </LinearLayout>
 </ScrollView>

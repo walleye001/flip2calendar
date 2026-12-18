@@ -92,7 +92,8 @@
     <LinearLayout
         android:id="@+id/monthPanel"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
         android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="32dp"
@@ -110,7 +111,7 @@
         <LinearLayout android:id="@+id/monthWeekdays" android:layout_width="match_parent"
             android:layout_height="20dp" android:orientation="horizontal" />
         <GridView android:id="@+id/monthGrid" android:layout_width="match_parent"
-            android:layout_height="96dp" android:numColumns="7"
+            android:layout_height="0dp" android:layout_weight="1" android:numColumns="7"
             android:stretchMode="columnWidth" android:verticalSpacing="0dp"
             android:drawSelectorOnTop="true" android:listSelector="@drawable/dropdown_item_selector"
             android:focusable="true" />

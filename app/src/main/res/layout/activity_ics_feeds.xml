@@ -63,6 +63,7 @@
         android:choiceMode="singleChoice" />
     <Button
         android:id="@+id/btnLocalCalendars"
+        style="@style/CalendarMenuRow"
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:text="Device calendars"

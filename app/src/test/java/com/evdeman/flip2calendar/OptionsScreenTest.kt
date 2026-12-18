@@ -17,6 +17,26 @@ import org.robolectric.annotation.Config
 @Config(sdk = [29], qualifiers = "w240dp-h320dp")
 class OptionsScreenTest {
     @Test
+    fun categoryLabelsFitWithoutEllipsizingOnSmallScreen() {
+        val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+        val activity = controller.get()
+        val root = activity.findViewById<View>(android.R.id.content)
+        val density = activity.resources.displayMetrics.density
+        val width = (240 * density).toInt()
+        val height = (320 * density).toInt()
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, width, height)
+        for (id in listOf(R.id.btnAgenda, R.id.btnViewSettings, R.id.btnFeedSettings, R.id.btnConnectionSettings)) {
+            val row = activity.findViewById<Button>(id)
+            val text = row.layout
+            assertTrue("${row.text} is too short", row.height - row.compoundPaddingTop - row.compoundPaddingBottom >= text.height)
+            for (line in 0 until text.lineCount) assertEquals(0, text.getEllipsisCount(line))
+        }
+        controller.pause().stop().destroy()
+    }
+
+    @Test
     fun backFromCategoryReturnsToSettingsHome() {
         val controller = Robolectric.buildActivity(OptionsActivity::class.java).setup()
         val activity = controller.get()

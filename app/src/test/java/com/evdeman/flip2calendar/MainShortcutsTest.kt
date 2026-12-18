@@ -3,6 +3,9 @@ package com.evdeman.flip2calendar
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
+import android.widget.ArrayAdapter
+import android.widget.GridView
+import android.widget.ListView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,13 +40,15 @@ class MainShortcutsTest {
     }
 
     @Test
-    fun softRightTogglesMonthAndStarReturnsToToday() {
+    fun softRightCyclesViewsAndStarReturnsToToday() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         fun press(key: Int) {
             activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
             activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
         }
+        press(KeyEvent.KEYCODE_SOFT_RIGHT)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.weekStrip).visibility)
         press(KeyEvent.KEYCODE_SOFT_RIGHT)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.monthPanel).visibility)
         activity.findViewById<Button>(R.id.btnNextMonth).performClick()
@@ -57,10 +62,10 @@ class MainShortcutsTest {
 
     @Test
     @Config(qualifiers = "w240dp-h320dp")
-    fun monthLeavesRoomForEventsOnSmallScreen() {
+    fun monthUsesAvailableSpaceAndOpensSelectedDay() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
-        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SOFT_RIGHT))
+        activity.findViewById<TextView>(R.id.tvMonthView).performClick()
         val root = activity.findViewById<View>(android.R.id.content)
         val density = activity.resources.displayMetrics.density
         val width = (240 * density).toInt()
@@ -68,8 +73,26 @@ class MainShortcutsTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, width, height)
-        val list = activity.findViewById<View>(R.id.listView)
-        assertTrue("Event list height ${list.height}px, density $density", list.height >= (40 * density).toInt())
+        val grid = activity.findViewById<GridView>(R.id.monthGrid)
+        assertTrue("Month grid height ${grid.height}px", grid.height >= (140 * density).toInt())
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.listView).visibility)
+        val position = grid.selectedItemPosition
+        grid.performItemClick(grid.getChildAt(0), position, position.toLong())
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.dayPanel).visibility)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun movingFromEventToEmptyDayKeepsFocusInCalendar() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val list = activity.findViewById<ListView>(R.id.listView)
+        list.adapter = ArrayAdapter(activity, android.R.layout.simple_list_item_1, listOf("Event"))
+        list.requestFocus()
+        assertTrue("Event list must have focus before changing days", list.hasFocus())
+        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(list.hasFocus() || activity.findViewById<View>(R.id.dayPanel).hasFocus())
         controller.pause().stop().destroy()
     }
 }

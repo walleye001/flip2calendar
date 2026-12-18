@@ -110,12 +110,12 @@
 
         <Button
             android:id="@+id/btnDate"
+            style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Select Date"
             android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:backgroundTint="#333333"/>
+            android:textSize="16sp"/>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -152,12 +152,12 @@
 
         <Button
             android:id="@+id/btnStartTime"
+            style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Select Start Time"
             android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:backgroundTint="#333333"/>
+            android:textSize="16sp"/>
 
         <TextView
             android:id="@+id/labelEndTime"
@@ -171,12 +171,12 @@
 
         <Button
             android:id="@+id/btnEndTime"
+            style="@style/CalendarMenuRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Select End Time"
             android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:backgroundTint="#333333"/>
+            android:textSize="16sp"/>
 
         <!-- RECURRING EVENT BANNER -->
         <LinearLayout
@@ -355,32 +355,23 @@
 
             <Button
                 android:id="@+id/btnSave"
+                style="@style/CalendarMenuRow"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Save"
                 android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:backgroundTint="#2a4a7a"
+                android:textSize="16sp"
                 />
 
             <Button
                 android:id="@+id/btnDelete"
+                style="@style/CalendarMenuRow"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Delete"
                 android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:backgroundTint="#7a2a2a"
+                android:textSize="16sp"
                 android:visibility="gone"/>
-
-            <Button
-                android:id="@+id/btnCancel"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Back"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:backgroundTint="#444444"/>
 
         </LinearLayout>
 

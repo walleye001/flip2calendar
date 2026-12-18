@@ -36,6 +36,20 @@
         <item name="android:drawSelectorOnTop">true</item>
     </style>
 
+    <style name="CalendarMenuRow" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:background">?attr/calendarToolbarSurface</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
+    </style>
+
     <style name="CalendarToolbarItem">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">36dp</item>

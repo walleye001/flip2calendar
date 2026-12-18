@@ -14,6 +14,13 @@ import java.io.File
 import java.time.LocalDate
 import java.util.UUID
 
+internal fun calendarShareIntent(uri: Uri, mimeType: String): Intent = Intent(Intent.ACTION_SEND).apply {
+    type = mimeType
+    putExtra(Intent.EXTRA_STREAM, uri)
+    clipData = ClipData.newRawUri("Calendar", uri)
+    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+}
+
 internal class IcsExportController(private val activity: AppCompatActivity, private val onChanged: () -> Unit = {}) {
     private data class Export(
         val name: String,
@@ -105,8 +112,12 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
 
     private fun chooseDestination(export: Export) {
         AlertDialog.Builder(activity).setTitle("Export .ics")
-            .setItems(arrayOf("Share file", "Save file")) { _, index ->
-                if (index == 0) share(export) else save(export)
+            .setItems(arrayOf("Share calendar file", "Share file with more apps", "Save file")) { _, index ->
+                when (index) {
+                    0 -> share(export, "text/calendar")
+                    1 -> share(export, "application/octet-stream")
+                    else -> save(export)
+                }
             }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
     }
 
@@ -125,25 +136,21 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
         }
     }
 
-    private fun share(export: Export) {
+    private fun share(export: Export, mimeType: String) {
         try {
             val directory = File(activity.cacheDir, "calendar-exports")
             check(directory.isDirectory || directory.mkdirs()) { "Could not create export directory" }
             val file = File(directory, "${UUID.randomUUID()}.ics")
             file.writeText(export.contents, Charsets.UTF_8)
             val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/calendar"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri("Calendar", uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+            val intent = calendarShareIntent(uri, mimeType)
             pending = export
             shareLauncher.launch(Intent.createChooser(intent, "Share calendar file"))
         } catch (e: Exception) {
             pending = null
             notify("Could not share file: ${e.message}")
         }
+
     }
 
     private fun confirmDelete(export: Export, message: String) {
@@ -151,6 +158,7 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
             notify(message)
             return
         }
+
         AlertDialog.Builder(activity).setTitle("Remove exported events?")
             .setMessage("$message Delete the exported event(s) from ${export.name}? Only do this after confirming you have the file.")
             .setPositiveButton("Delete") { _, _ ->
