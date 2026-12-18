@@ -7,7 +7,7 @@ The remote iCalendar changes described below are independent modifications and a
 
 - Subscribe to read-only remote iCalendar feeds without Google credentials or Google services.
 - Supports `http://`, `https://`, `webcal://`, and `webcals://` feed URLs.
-- Add, remove, and manually refresh feeds; enabled feeds are also checked in the background about once an hour when a network is available.
+- Add, edit, remove, enable, disable, and manually refresh feeds; enabled feeds are also checked in the background about once an hour when a network is available.
 - Cached feed events remain available if a later refresh fails.
 - Remote events are displayed in the existing calendar and marked read-only.
 - Basic timed/all-day parsing, IANA/fixed-offset/UTC time zones, and daily/weekly/monthly/yearly recurrence expansion are supported.
@@ -18,8 +18,8 @@ Current fork releases: [walleye001/flip2calendar releases](https://github.com/wa
 ## Remote iCalendar feeds
 
 1. Open **Feeds** from the main screen or source/setup screen.
-2. Enter an optional calendar name and feed URL.
-3. Add or refresh the feed.
+2. Choose **Add** and enter an optional calendar name and feed URL.
+3. Use **Edit** to change or remove a feed, select a feed to enable or disable it, or use **Sync** to refresh enabled feeds.
 
 `webcal://` and `webcals://` URLs are normalized to HTTPS. Invalid URLs, unsupported schemes, network/HTTP failures, invalid iCalendar responses, and parser failures are reported in the feed status area.
 

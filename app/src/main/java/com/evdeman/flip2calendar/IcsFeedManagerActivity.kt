@@ -39,6 +39,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
             val feeds = repository.feeds()
             val feed = feeds.getOrNull(position) ?: return@setOnItemClickListener
             repository.save(feeds.map { if (it.id == feed.id) it.copy(enabled = !it.enabled) else it })
+            IcsFeedRefreshService.updateSchedule(this)
             refreshList(position)
             setResult(RESULT_OK)
         }
