@@ -19,7 +19,7 @@ class IcsExportTest {
         assertTrue(ics.contains("DTSTART:20300101T100000\r\n"))
         assertTrue(ics.contains("RRULE:FREQ=WEEKLY\r\n"))
         assertTrue(ics.contains("EXDATE:20300108T100000\r\n"))
-        assertTrue(ics.contains("SUMMARY:Meeting\\, work\\; test\r\n"))
+        assertTrue(ics.contains("SUMMARY:💼 Meeting\\, work\\; test\r\n"))
         assertTrue(ics.contains("DESCRIPTION:Line one\\nLine two\r\n"))
         assertTrue(ics.contains("TRIGGER:-PT10M\r\n"))
         val parsed = IcsParser.parse(ics, "Device", rangeStart = LocalDate.of(2030, 1, 1),
@@ -49,10 +49,18 @@ class IcsExportTest {
         val start = Instant.parse("2030-01-02T18:00:00Z").toEpochMilli()
         val event = CalendarEvent("Remote", "1:00 PM", "2:00 PM", false, "Feed", 0, false,
             "2030-01-02", eventId = "remote", calendarId = "feed", startMillis = start,
-            endMillis = start + 3_600_000)
+            endMillis = start + 3_600_000, tag = "🏠")
         val ics = IcsExport.external(event)
         assertTrue(ics.contains("DTSTART:20300102T180000Z\r\n"))
         assertTrue(ics.contains("DTEND:20300102T190000Z\r\n"))
+        assertTrue(ics.contains("SUMMARY:🏠 Remote\r\n"))
+    }
+
+    @Test
+    fun untaggedTitlesAreUnchanged() {
+        val ics = IcsExport.local("Device", listOf(event.copy(tag = "")))
+        assertTrue(ics.contains("SUMMARY:Meeting\\, work\\; test\r\n"))
+        assertFalse(ics.contains("X-FLIPCAL2-TITLE:"))
     }
 
     @Test

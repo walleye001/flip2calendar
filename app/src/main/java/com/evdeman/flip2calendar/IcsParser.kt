@@ -158,11 +158,16 @@ object IcsParser {
                     (-seconds / 60).toInt()
                 }
                 fun minute(value: ZonedDateTime) = value.hour * 60 + value.minute
+                val summary = unescapeText(prop("SUMMARY")?.value ?: "(No title)")
+                val tag = unescapeText(prop("CATEGORIES")?.value ?: "")
+                val originalTitle = prop("X-FLIPCAL2-TITLE")?.value?.let(::unescapeText)
+                    ?.takeIf { tag.isNotEmpty() && EmojiTags.title(it, tag) == summary }
                 LocalEvent(java.util.UUID.randomUUID().toString(), calendarId,
-                    unescapeText(prop("SUMMARY")?.value ?: "(No title)"), startLocal.toLocalDate(),
+                    originalTitle ?: summary,
+                    startLocal.toLocalDate(),
                     if (allDay) 0 else minute(startLocal), if (allDay) 0 else minute(endLocal!!),
                     allDay, unescapeText(prop("LOCATION")?.value ?: ""),
-                    unescapeText(prop("DESCRIPTION")?.value ?: ""), unescapeText(prop("CATEGORIES")?.value ?: ""),
+                    unescapeText(prop("DESCRIPTION")?.value ?: ""), tag,
                     recurrence, reminders, excluded)
             }
     }

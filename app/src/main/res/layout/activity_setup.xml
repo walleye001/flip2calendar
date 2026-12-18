@@ -66,7 +66,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Open the setup guide"
-            android:textColor="#4a9aff"
+            android:textColor="?attr/colorAccent"
             android:textSize="14sp"
             android:layout_marginBottom="24dp"
             android:clickable="true"

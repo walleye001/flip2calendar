@@ -47,6 +47,60 @@
         <item name="android:statusBarColor">#51305F</item>
     </style>
 
+    <style name="Theme.Flip2Calendar.StudioBase" parent="Theme.Flip2Calendar">
+        <item name="colorSurface">?attr/calendarSurface</item>
+        <item name="colorSurfaceContainer">?attr/calendarToolbarSurface</item>
+        <item name="colorSurfaceContainerHigh">?attr/calendarToolbarSurface</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#CCCCCC</item>
+        <item name="colorPrimaryContainer">?attr/calendarToolbarSurface</item>
+        <item name="colorOnPrimaryContainer">#FFFFFF</item>
+        <item name="colorControlActivated">?attr/colorAccent</item>
+        <item name="android:colorAccent">?attr/colorAccent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.Flip2Calendar.Studio" parent="Theme.Flip2Calendar.StudioBase">
+        <item name="calendarSurface">#211E1C</item>
+        <item name="calendarToolbarSurface">#403830</item>
+        <item name="calendarSelection">@color/studio_selection</item>
+        <item name="calendarListSelector">@drawable/list_item_selector_studio</item>
+        <item name="calendarDropdownSelector">@drawable/list_item_selector_studio</item>
+        <item name="colorPrimary">#D18E53</item>
+        <item name="colorAccent">#FFBE75</item>
+        <item name="android:statusBarColor">#403830</item>
+    </style>
+    <style name="Theme.Flip2Calendar.Forest" parent="Theme.Flip2Calendar.StudioBase">
+        <item name="calendarSurface">#10231D</item>
+        <item name="calendarToolbarSurface">#204335</item>
+        <item name="calendarSelection">@color/forest_selection</item>
+        <item name="calendarListSelector">@drawable/list_item_selector_forest</item>
+        <item name="calendarDropdownSelector">@drawable/list_item_selector_forest</item>
+        <item name="colorPrimary">#68B887</item>
+        <item name="colorAccent">#A5E8B9</item>
+        <item name="android:statusBarColor">#204335</item>
+    </style>
+    <style name="Theme.Flip2Calendar.Midnight" parent="Theme.Flip2Calendar.StudioBase">
+        <item name="calendarSurface">#141C30</item>
+        <item name="calendarToolbarSurface">#273B59</item>
+        <item name="calendarSelection">@color/midnight_selection</item>
+        <item name="calendarListSelector">@drawable/list_item_selector_midnight</item>
+        <item name="calendarDropdownSelector">@drawable/list_item_selector_midnight</item>
+        <item name="colorPrimary">#729ED7</item>
+        <item name="colorAccent">#B3D2FF</item>
+        <item name="android:statusBarColor">#273B59</item>
+    </style>
+    <style name="Theme.Flip2Calendar.Synthwave" parent="Theme.Flip2Calendar.StudioBase">
+        <item name="calendarSurface">#27182B</item>
+        <item name="calendarToolbarSurface">#4C2B50</item>
+        <item name="calendarSelection">@color/synthwave_selection</item>
+        <item name="calendarListSelector">@drawable/list_item_selector_synthwave</item>
+        <item name="calendarDropdownSelector">@drawable/list_item_selector_synthwave</item>
+        <item name="colorPrimary">#C879BB</item>
+        <item name="colorAccent">#FFB6E3</item>
+        <item name="android:statusBarColor">#4C2B50</item>
+    </style>
+
     <style name="CalendarDropDownList" parent="@android:style/Widget.ListView.DropDown">
         <item name="android:listSelector">?attr/calendarDropdownSelector</item>
         <item name="android:drawSelectorOnTop">true</item>

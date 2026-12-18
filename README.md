@@ -13,7 +13,7 @@ The remote iCalendar changes described below are independent modifications and a
 - Day view opens on today; use left and right on the D-pad to change days. Week and month views show dates with events. Open the agenda or set it as the startup view under **Settings > View > Agenda view**, with 0–30 days of history.
 - Under **Settings > View**, hide or show Google and iCal feed events independently; this does not disable synchronization or notifications.
 - Press **\*** for today, **#** for the top navigation, and the left soft key for a new event. The right soft key cycles Day → Week → Month → Today. In Month view, select a date to open its day.
-- Choose dark, high-contrast yellow, ocean, or plum in Settings. Changes apply immediately.
+- Choose dark, high-contrast yellow, ocean, plum, studio, forest, midnight, or synthwave under **Settings > View**. Changes apply immediately.
 - Share event text or export an event as an iCalendar file. Use emoji tags and customizable reminders on local and Google events.
 - Create events without Google using the built-in Device calendar, or add more local calendars.
 - Toolbar actions and controls have a visible D-pad focus outline.
@@ -46,7 +46,7 @@ After upgrading from an earlier version, reboot and reopen the app to clear any 
 
 The Device calendar works offline and needs no Google account. In **Settings > Calendars > Manage feeds > Device calendars**, add or rename local calendars, or delete an added calendar and its events. Select a device calendar when creating an event. Local events support reminders, emoji tags, and weekly, monthly, or yearly recurrence; a single recurring occurrence can be edited or deleted without changing the others.
 
-Export a local calendar from its menu, or choose **Share > Export .ics** in event details. For a recurring local event, choose one occurrence or the entire series. After saving a file, the app offers to delete the exported local events only with confirmation. Sharing cannot confirm delivery, and a canceled or unconfirmed share keeps the events. Verify the file on the other device before deleting. Timed device events use floating local time.
+Export a local calendar from its menu, or choose **Share > Export .ics** in event details. Emoji tags appear before exported event titles. For a recurring local event, choose one occurrence or the entire series. After saving a file, the app offers to delete the exported local events only with confirmation. Sharing cannot confirm delivery, and a canceled or unconfirmed share keeps the events. Verify the file on the other device before deleting. Timed device events use floating local time.
 
 Choose **Share file with more apps** to try messaging apps that accept generic file attachments; availability and delivery depend on the app and carrier. **Share calendar text** and **Text message** send the iCalendar contents as text, not an importable file attachment, and long calendars may require many messages. To send a file instead, save the `.ics` file and attach it in a compatible app. Android Bluetooth file transfer can remain available in the share sheet, but iPhone AirDrop is for Apple devices and is not ordinary Android Bluetooth file transfer.
 

@@ -24,6 +24,9 @@
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsView" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp" />
+            <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="48dp" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnAgendaSettings" style="@style/CalendarMenuRow"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Agenda view  ›" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnGoogleView" style="@style/CalendarMenuRow"
@@ -32,9 +35,6 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="iCal feeds  ›" />
             <Switch android:id="@+id/switchHideFuture" android:layout_width="match_parent"
                 android:layout_height="48dp" android:text="Hide future events" android:textColor="#FFFFFF" android:textSize="16sp" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="10dp" android:text="Theme" android:textColor="#FFFFFF" android:textSize="16sp" />
-            <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="48dp" />
         </LinearLayout>
         <LinearLayout android:id="@+id/settingsAgenda" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">

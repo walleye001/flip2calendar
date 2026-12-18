@@ -110,6 +110,9 @@ internal fun visibleCalendarEvents(
     if (showGoogle) addAll(google)
 }
 
+internal fun orderCalendarEvents(events: List<CalendarEvent>): List<CalendarEvent> =
+    events.sortedWith(compareBy<CalendarEvent> { it.dateKey }.thenBy { if (it.isAllDay) 0 else 1 })
+
 sealed class ListItem {
     data class DateHeader(val label: String) : ListItem()
     data class Event(val event: CalendarEvent) : ListItem()
@@ -754,7 +757,7 @@ class MainActivity : AppCompatActivity() {
                     gravity = android.view.Gravity.CENTER
                     textSize = 16f
                     text = if (date == null) "" else "${date.dayOfMonth}${if (date.toString() in marked) "•" else ""}"
-                    setTextColor(if (date == selectedDay) Color.YELLOW else Color.WHITE)
+                    setTextColor(if (date == selectedDay) themeColor(context, androidx.appcompat.R.attr.colorAccent) else Color.WHITE)
                 }
             }
         }
@@ -775,14 +778,14 @@ class MainActivity : AppCompatActivity() {
         val historyKey = LocalDate.now().minusDays(CalendarSettings.historyDays(this).toLong()).toString()
         val cutoffDate = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, daysAhead) }
         val cutoffKey = sdf.format(cutoffDate.time)
-        val filtered = allEvents.filter { event ->
+        val filtered = orderCalendarEvents(allEvents.filter { event ->
             if (!showHolidays && event.isHoliday) return@filter false
             if (viewMode != CalendarView.AGENDA && event.dateKey != selectedDay.toString()) return@filter false
             if (viewMode == CalendarView.AGENDA && event.dateKey < historyKey) return@filter false
             if (hideFuture && event.dateKey > todayKey) return@filter false
             if (viewMode == CalendarView.AGENDA && event.dateKey > cutoffKey) return@filter false
             true
-        }.sortedBy { it.dateKey }
+        })
         val items = mutableListOf<ListItem>()
         var lastDate = ""
         for (event in filtered) {
@@ -807,7 +810,7 @@ class MainActivity : AppCompatActivity() {
                     gravity = android.view.Gravity.CENTER
                     textSize = 12f
                     text = "${date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())}\n${date.dayOfMonth}${if (allEvents.any { it.dateKey == date.toString() }) "•" else ""}"
-                    setTextColor(if (date == selectedDay) Color.YELLOW else Color.WHITE)
+                    setTextColor(if (date == selectedDay) themeColor(context, androidx.appcompat.R.attr.colorAccent) else Color.WHITE)
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
             }
         }
@@ -823,7 +826,7 @@ class MainActivity : AppCompatActivity() {
                         tv.setTextColor(Color.WHITE)
                         tv.textSize = 16f
                         tv.setPadding(12, 10, 12, 6)
-                        tv.setBackgroundColor(Color.parseColor("#1a1a1a"))
+                        tv.setBackgroundColor(themeColor(context, R.attr.calendarToolbarSurface))
                         tv.typeface = android.graphics.Typeface.DEFAULT_BOLD
                         tv.isFocusable = false
                         tv

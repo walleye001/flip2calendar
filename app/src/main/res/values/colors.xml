@@ -6,4 +6,8 @@
     <color name="dropdown_focused">#804a9aff</color>
     <color name="high_contrast_focused">#5C5000</color>
     <color name="plum_focused">#51305F</color>
+    <color name="studio_selection">#65503A</color>
+    <color name="forest_selection">#315B43</color>
+    <color name="midnight_selection">#3A5174</color>
+    <color name="synthwave_selection">#69416D</color>
 </resources>

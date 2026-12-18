@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#000000">
+    android:background="?attr/calendarSurface">
 
     <LinearLayout
         android:id="@+id/mainTitle"
@@ -132,7 +132,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:divider="#222222"
+        android:divider="?attr/calendarToolbarSurface"
         android:dividerHeight="1dp"
         android:scrollbars="vertical"
         android:focusable="true"

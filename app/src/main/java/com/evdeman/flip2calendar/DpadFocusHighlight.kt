@@ -11,7 +11,8 @@ private class DpadFocusHighlight(private val root: View) {
     private var focused: View? = null
     private val outline = GradientDrawable().apply {
         setColor(Color.TRANSPARENT)
-        setStroke((3 * root.resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.YELLOW)
+        setStroke((3 * root.resources.displayMetrics.density).toInt().coerceAtLeast(1),
+            themeColor(root.context, androidx.appcompat.R.attr.colorAccent))
         cornerRadius = 3 * root.resources.displayMetrics.density
     }
     private val layoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->

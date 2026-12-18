@@ -36,7 +36,7 @@ internal class SoftKeyBar(activity: AppCompatActivity) {
         right = label(Gravity.END)
         val bar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(themeColor(activity, R.attr.calendarToolbarSurface))
         }
         bar.addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         bar.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))

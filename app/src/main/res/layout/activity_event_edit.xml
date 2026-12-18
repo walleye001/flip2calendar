@@ -184,7 +184,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#1a3a1a"
+            android:background="?attr/calendarToolbarSurface"
             android:padding="12dp"
             android:layout_marginTop="20dp"
             android:visibility="gone">
@@ -193,7 +193,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="⟳ This is a recurring event"
-                android:textColor="#44ff44"
+                android:textColor="?attr/colorAccent"
                 android:textSize="20sp"
                 android:textStyle="bold"/>
 

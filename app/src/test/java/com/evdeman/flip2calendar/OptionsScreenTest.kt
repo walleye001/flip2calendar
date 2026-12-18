@@ -12,6 +12,8 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.StateListDrawable
+import android.util.TypedValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
@@ -212,5 +214,50 @@ class OptionsScreenTest {
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(2, CalendarSettings.themeIndex(context))
         controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun newThemesApplyToMenusCalendarAndSelectionWithReadableContrast() {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        for (index in 4..7) {
+            prefs.edit().putInt(CalendarSettings.KEY_THEME, index).commit()
+            val optionsController = Robolectric.buildActivity(OptionsActivity::class.java).setup()
+            val options = optionsController.get()
+            val surface = themeColor(options, R.attr.calendarSurface)
+            val toolbar = themeColor(options, R.attr.calendarToolbarSurface)
+            val accent = themeColor(options, androidx.appcompat.R.attr.colorAccent)
+            val selection = themeColor(options, R.attr.calendarSelection)
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(Color.WHITE, surface) >= 4.5)
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(Color.WHITE, toolbar) >= 4.5)
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(Color.WHITE, selection) >= 4.5)
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(accent, surface) >= 3.0)
+            assertEquals(toolbar, (options.findViewById<Button>(R.id.btnViewSettings).background as ColorDrawable).color)
+            options.findViewById<Button>(R.id.btnViewSettings).performClick()
+            val viewPage = options.findViewById<ViewGroup>(R.id.settingsView)
+            assertEquals(R.id.spinnerTheme, viewPage.getChildAt(1).id)
+            val spinner = options.findViewById<Spinner>(R.id.spinnerTheme)
+            assertEquals(toolbar, (spinner.adapter.getView(0, null, spinner).background as ColorDrawable).color)
+            val attr = TypedValue()
+            assertTrue(options.theme.resolveAttribute(R.attr.calendarListSelector, attr, true))
+            val selector = androidx.core.content.ContextCompat.getDrawable(options, attr.resourceId) as StateListDrawable
+            selector.state = intArrayOf(android.R.attr.state_focused)
+            assertEquals(selection, (selector.current as ColorDrawable).color)
+            val dialog = AlertDialog.Builder(options).setMessage("Theme check").setPositiveButton("OK", null).create()
+            dialog.show()
+            assertEquals(surface, themeColor(dialog.context, com.google.android.material.R.attr.colorSurface))
+            dialog.dismiss()
+            optionsController.pause().stop().destroy()
+
+            val mainController = Robolectric.buildActivity(MainActivity::class.java).setup()
+            val main = mainController.get()
+            assertEquals(surface, (main.findViewById<View>(R.id.toolbar).background as ColorDrawable).color)
+            mainController.pause().stop().destroy()
+
+            val feedController = Robolectric.buildActivity(IcsFeedManagerActivity::class.java).setup()
+            val feed = feedController.get()
+            assertEquals(surface, (feed.findViewById<View>(R.id.tvFeedsTitle).background as ColorDrawable).color)
+            feedController.pause().stop().destroy()
+        }
     }
 }

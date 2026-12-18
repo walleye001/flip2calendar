@@ -1,7 +1,9 @@
 package com.evdeman.flip2calendar
 
 import android.content.Context
+import android.util.TypedValue
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 object CalendarSettings {
     const val KEY_HISTORY_DAYS = "history_days"
@@ -15,7 +17,8 @@ object CalendarSettings {
     const val KEY_SHOW_GOOGLE_EVENTS = "show_google_events"
     const val KEY_SHOW_ICAL_EVENTS = "show_ical_events"
     val syncIntervals = listOf(0, 15, 60, 360, 720, 1440)
-    val themeNames = listOf("Dark", "High contrast yellow", "Ocean", "Plum")
+    val themeNames = listOf("Dark", "High contrast yellow", "Ocean", "Plum",
+        "Studio", "Forest", "Midnight", "Synthwave")
 
     fun historyDays(context: Context): Int =
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
@@ -37,7 +40,17 @@ object CalendarSettings {
             1 -> R.style.Theme_Flip2Calendar_HighContrast
             2 -> R.style.Theme_Flip2Calendar_Ocean
             3 -> R.style.Theme_Flip2Calendar_Plum
+            4 -> R.style.Theme_Flip2Calendar_Studio
+            5 -> R.style.Theme_Flip2Calendar_Forest
+            6 -> R.style.Theme_Flip2Calendar_Midnight
+            7 -> R.style.Theme_Flip2Calendar_Synthwave
             else -> R.style.Theme_Flip2Calendar
         })
     }
+}
+
+internal fun themeColor(context: Context, attribute: Int): Int {
+    val value = TypedValue()
+    check(context.theme.resolveAttribute(attribute, value, true)) { "Missing theme color $attribute" }
+    return if (value.resourceId != 0) ContextCompat.getColor(context, value.resourceId) else value.data
 }

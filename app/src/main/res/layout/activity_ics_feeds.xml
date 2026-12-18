@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
+    android:background="?attr/calendarSurface"
     android:orientation="vertical">
 
     <TextView
@@ -56,7 +56,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:divider="#222222"
+        android:divider="?attr/calendarToolbarSurface"
         android:dividerHeight="1dp"
         android:drawSelectorOnTop="false"
         android:listSelector="?attr/calendarListSelector"

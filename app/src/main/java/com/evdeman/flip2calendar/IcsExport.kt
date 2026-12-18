@@ -30,7 +30,8 @@ internal object IcsExport {
                 lines += if (event.allDay) "EXDATE;VALUE=DATE:${dateFormat.format(excluded)}"
                     else "EXDATE:${localDateTime.format(excluded.atTime(time(event.startMinutes)))}"
             }
-            lines += "SUMMARY:${escape(event.title)}"
+            lines += "SUMMARY:${escape(EmojiTags.title(event.title, event.tag))}"
+            if (event.tag.isNotEmpty()) lines += "X-FLIPCAL2-TITLE:${escape(event.title)}"
             if (event.location.isNotEmpty()) lines += "LOCATION:${escape(event.location)}"
             if (event.description.isNotEmpty()) lines += "DESCRIPTION:${escape(event.description)}"
             if (event.tag.isNotEmpty()) lines += "CATEGORIES:${escape(event.tag)}"
@@ -65,7 +66,8 @@ internal object IcsExport {
                 lines += "DTEND:${utcDateTime.format(Instant.ofEpochMilli(it))}"
             }
         }
-        lines += "SUMMARY:${escape(event.title)}"
+        lines += "SUMMARY:${escape(EmojiTags.title(event.title, event.tag))}"
+        if (event.tag.isNotEmpty()) lines += "X-FLIPCAL2-TITLE:${escape(event.title)}"
         if (event.location.isNotEmpty()) lines += "LOCATION:${escape(event.location)}"
         if (event.description.isNotEmpty()) lines += "DESCRIPTION:${escape(event.description)}"
         if (event.tag.isNotEmpty()) lines += "CATEGORIES:${escape(event.tag)}"

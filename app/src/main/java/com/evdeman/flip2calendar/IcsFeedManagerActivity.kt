@@ -148,7 +148,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 row.addView(TextView(row.context).apply {
                     text = if (feed.enabled) "☑" else "☐"
                     textSize = 22f
-                    setTextColor(if (feed.enabled) Color.parseColor("#4a9aff") else Color.GRAY)
+                    setTextColor(if (feed.enabled) themeColor(context, androidx.appcompat.R.attr.colorAccent) else Color.GRAY)
                     setPadding(0, 0, 12, 0)
                 })
                 val col = LinearLayout(row.context).apply { orientation = LinearLayout.VERTICAL }

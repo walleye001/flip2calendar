@@ -24,6 +24,17 @@ import java.util.Locale
 @Config(sdk = [29])
 class MainShortcutsTest {
     @Test
+    fun allDayEventsComeFirstWithinEachDay() {
+        fun event(name: String, date: String, allDay: Boolean) =
+            CalendarEvent(name, "", "", allDay, "Calendar", 0, false, date)
+        val late = event("Timed", "2030-01-02", false)
+        val first = event("All day", "2030-01-02", true)
+        val earlier = event("Earlier", "2030-01-01", false)
+        val later = event("Later", "2030-01-02", false)
+        assertEquals(listOf(earlier, first, late, later), orderCalendarEvents(listOf(late, earlier, first, later)))
+    }
+
+    @Test
     fun sourceVisibilityLeavesLocalEventsVisible() {
         fun event(name: String) = CalendarEvent(name, "", "", false, name, 0, false, "2030-01-01")
         val local = event("Local")

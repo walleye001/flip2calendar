@@ -13,8 +13,11 @@ class IcsImportTest {
 
     @Test
     fun exportedEventRoundTripsWithoutDroppingFields() {
-        val imported = IcsParser.importEvents(IcsExport.local("Device", listOf(source)), "local:target").single()
+        val file = IcsExport.local("Device", listOf(source))
+        assertTrue(file.contains("SUMMARY:🏠 Meeting\\, work\r\n"))
+        val imported = IcsParser.importEvents(file, "local:target").single()
         assertEquals(source.copy(id = imported.id, calendarId = "local:target"), imported)
+        assertEquals("🏠 Meeting, work", EmojiTags.title(imported.title, imported.tag))
     }
 
     @Test
@@ -23,10 +26,19 @@ class IcsImportTest {
         assertThrows(IllegalArgumentException::class.java) {
             IcsParser.importEvents(file.replace("FREQ=WEEKLY", "FREQ=WEEKLY;COUNT=4"), "local:default")
         }
+
         val day = IcsExport.local("Device", listOf(source.copy(allDay = true, recurrence = "", excludedDates = emptySet())))
         assertThrows(IllegalArgumentException::class.java) {
             IcsParser.importEvents(day.replace("DTEND;VALUE=DATE:20300102", "DTEND;VALUE=DATE:20300103"), "local:default")
         }
+    }
+
+    @Test
+    fun mismatchedOriginalTitleDoesNotOverrideSummary() {
+        val file = IcsExport.local("Device", listOf(source))
+            .replace("X-FLIPCAL2-TITLE:Meeting\\, work", "X-FLIPCAL2-TITLE:Different")
+        val imported = IcsParser.importEvents(file, "local:target").single()
+        assertEquals("🏠 Meeting, work", imported.title)
     }
 
     @Test
