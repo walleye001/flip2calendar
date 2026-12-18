@@ -1,26 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111111"
-    android:fillViewport="true">
+    android:background="#000000"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/tvFeedsTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#111111"
+        android:padding="6dp"
+        android:text="Calendars"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-        <TextView android:text="Remote iCalendar Feeds" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold"
-            android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <Button android:id="@+id/btnConfigureGoogleFromFeeds" android:text="Configure Google Calendar" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <EditText android:id="@+id/etFeedName" android:hint="Calendar name (optional)" android:textColor="#FFFFFF" android:textColorHint="#AAAAAA"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
-        <EditText android:id="@+id/etFeedUrl" android:hint="https://.../calendar.ics or webcal://..." android:textColor="#FFFFFF" android:textColorHint="#AAAAAA"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri"/>
-        <Button android:id="@+id/btnAddFeed" android:text="Add Feed" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <TextView android:id="@+id/tvFeedStatus" android:text="" android:textColor="#CCCCCC"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
-        <Button android:id="@+id/btnRefreshFeeds" android:text="Refresh All" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <ListView android:id="@+id/lvFeeds" android:layout_width="match_parent" android:layout_height="220dp" android:choiceMode="singleChoice"/>
-        <Button android:id="@+id/btnDoneFeeds" android:text="Done" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        android:background="#111111"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/btnAddFeed" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+            android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
+            android:text="Add" android:textColor="#4a9aff" android:textSize="14sp" />
+        <Button android:id="@+id/btnEditFeed" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+            android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
+            android:text="Edit" android:textColor="#4a9aff" android:textSize="14sp" />
+        <Button android:id="@+id/btnRefreshFeeds" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+            android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
+            android:text="Sync" android:textColor="#4a9aff" android:textSize="14sp" />
+        <Button android:id="@+id/btnConfigureGoogleFromFeeds" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+            android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
+            android:text="Google" android:textColor="#4a9aff" android:textSize="14sp" />
     </LinearLayout>
-</ScrollView>
+
+    <TextView
+        android:id="@+id/tvFeedStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="2dp"
+        android:text="OK toggles on/off. Edit shows full URL."
+        android:textColor="#AAAAAA"
+        android:textSize="12sp" />
+
+    <ListView
+        android:id="@+id/lvFeeds"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="#222222"
+        android:dividerHeight="1dp"
+        android:drawSelectorOnTop="false"
+        android:listSelector="@drawable/list_item_selector"
+        android:choiceMode="singleChoice" />
+</LinearLayout>

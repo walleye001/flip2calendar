@@ -240,11 +240,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateTitle() {
-        val dayFormat = SimpleDateFormat("EEEE", Locale.US)
-        val dateFormat = SimpleDateFormat("MMMM d, yyyy", Locale.US)
-        val today = Date()
         findViewById<TextView>(R.id.tvTitle).text =
-            "${dayFormat.format(today)}\n${dateFormat.format(today)}"
+            SimpleDateFormat("EEE, MMM d", Locale.US).format(Date())
     }
 
     private fun startOAuth() {
@@ -564,8 +561,8 @@ class MainActivity : AppCompatActivity() {
                         val tv = TextView(context)
                         tv.text = item.label
                         tv.setTextColor(Color.WHITE)
-                        tv.textSize = 18f
-                        tv.setPadding(16, 20, 16, 8)
+                        tv.textSize = 16f
+                        tv.setPadding(12, 10, 12, 6)
                         tv.setBackgroundColor(Color.parseColor("#1a1a1a"))
                         tv.typeface = android.graphics.Typeface.DEFAULT_BOLD
                         tv.isFocusable = false
@@ -658,7 +655,7 @@ class MainActivity : AppCompatActivity() {
         return try {
             val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val date = sdf.parse(dateKey) ?: return dateKey
-            SimpleDateFormat("EEEE, MMMM d", Locale.US).format(date)
+            SimpleDateFormat("EEE, MMM d", Locale.US).format(date)
         } catch (e: Exception) {
             dateKey
         }
