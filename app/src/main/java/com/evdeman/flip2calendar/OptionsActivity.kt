@@ -42,6 +42,7 @@ class OptionsActivity : AppCompatActivity() {
     private lateinit var tvUpdateStatus: TextView
     private lateinit var btnCheckUpdates: Button
     private lateinit var softKeys: SoftKeyBar
+    private lateinit var importer: IcsImportController
     private var currentPage = R.id.settingsHome
     private var initialTheme = 0
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -56,6 +57,7 @@ class OptionsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
+        importer = IcsImportController(this) { updateResult() }
         setContentView(R.layout.activity_options)
         installDpadFocusHighlight()
 
@@ -68,7 +70,7 @@ class OptionsActivity : AppCompatActivity() {
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
         btnCheckUpdates = findViewById(R.id.btnCheckUpdates)
         softKeys = SoftKeyBar(this)
-        softKeys.set("Back", { goBack() }, "", {})
+        softKeys.set("", {}, "Back", { goBack() })
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = goBack()
         })
@@ -80,6 +82,14 @@ class OptionsActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnFeedSettings).setOnClickListener { showPage(R.id.settingsFeeds, "Calendars") }
         findViewById<Button>(R.id.btnConnectionSettings).setOnClickListener { showPage(R.id.settingsConnections, "Google") }
         findViewById<Button>(R.id.btnUpdateSettings).setOnClickListener { showPage(R.id.settingsUpdates, "Updates") }
+        findViewById<Button>(R.id.btnImportSettings).setOnClickListener { showPage(R.id.settingsImport, "Import") }
+        findViewById<Button>(R.id.btnExportSettings).setOnClickListener { showPage(R.id.settingsExport, "Export") }
+        findViewById<Button>(R.id.btnWriteIcal).setOnClickListener { showPage(R.id.settingsWriteIcal, "Write to iCal") }
+        findViewById<Button>(R.id.btnAbout).setOnClickListener { showPage(R.id.settingsAbout, "About") }
+        findViewById<Button>(R.id.btnImportFile).setOnClickListener { importer.file() }
+        findViewById<Button>(R.id.btnReceiveLocalSend).setOnClickListener {
+            importer.chooseCalendar { LocalSendReceiveFlow(this) { updateResult() }.receive(it) }
+        }
         findViewById<Button>(R.id.btnManageFeeds).setOnClickListener {
             startActivity(Intent(this, IcsFeedManagerActivity::class.java))
         }
@@ -197,6 +207,10 @@ class OptionsActivity : AppCompatActivity() {
                 R.id.settingsFeeds -> "Calendars"
                 R.id.settingsConnections -> "Google"
                 R.id.settingsUpdates -> "Updates"
+                R.id.settingsImport -> "Import"
+                R.id.settingsExport -> "Export"
+                R.id.settingsWriteIcal -> "Write to iCal"
+                R.id.settingsAbout -> "About"
                 else -> "Settings"
             }
             showPage(page, title)
@@ -216,7 +230,8 @@ class OptionsActivity : AppCompatActivity() {
 
     private fun showPage(id: Int, title: String) {
         currentPage = id
-        listOf(R.id.settingsHome, R.id.settingsView, R.id.settingsFeeds, R.id.settingsConnections, R.id.settingsUpdates).forEach {
+        listOf(R.id.settingsHome, R.id.settingsView, R.id.settingsFeeds, R.id.settingsConnections, R.id.settingsUpdates,
+            R.id.settingsImport, R.id.settingsExport, R.id.settingsWriteIcal, R.id.settingsAbout).forEach {
             findViewById<View>(it).visibility = if (it == id) View.VISIBLE else View.GONE
         }
         findViewById<TextView>(R.id.tvSettingsTitle).text = title
@@ -225,7 +240,12 @@ class OptionsActivity : AppCompatActivity() {
     }
 
     private fun goBack() {
-        if (currentPage == R.id.settingsHome) finish() else showPage(R.id.settingsHome, "Settings")
+        when (currentPage) {
+            R.id.settingsHome -> finish()
+            R.id.settingsConnections -> showPage(R.id.settingsFeeds, "Calendars")
+            R.id.settingsWriteIcal -> showPage(R.id.settingsExport, "Export")
+            else -> showPage(R.id.settingsHome, "Settings")
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =

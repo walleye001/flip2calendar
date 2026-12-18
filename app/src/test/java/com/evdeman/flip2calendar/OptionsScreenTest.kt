@@ -32,7 +32,7 @@ class OptionsScreenTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, width, height)
-        for (id in listOf(R.id.btnViewSettings, R.id.btnFeedSettings, R.id.btnConnectionSettings, R.id.btnUpdateSettings)) {
+        for (id in listOf(R.id.btnViewSettings, R.id.btnFeedSettings, R.id.btnImportSettings, R.id.btnExportSettings, R.id.btnUpdateSettings, R.id.btnAbout)) {
             val row = activity.findViewById<Button>(id)
             val text = row.layout
             assertTrue("${row.text} is too short", row.height - row.compoundPaddingTop - row.compoundPaddingBottom >= text.height)

@@ -1,10 +1,22 @@
 package com.evdeman.flip2calendar
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
 class IcsFeedRefreshTest {
+    @Test
+    fun identifiesNewSeriesWithoutTreatingEditedOrRecurringInstancesAsNew() {
+        val old = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:a\nSUMMARY:Old\nDTSTART:20300101T100000\nRRULE:FREQ=WEEKLY\nEND:VEVENT\nEND:VCALENDAR"
+        val newer = old.replace("SUMMARY:Old", "SUMMARY:Edited").replace("END:VCALENDAR",
+            "BEGIN:VEVENT\nUID:b\nSUMMARY:New\\, event\nDTSTART:20300102T120000\nEND:VEVENT\nEND:VCALENDAR")
+        val before = IcsParser.feedChanges(old).map { it.uid }.toSet()
+        val added = IcsParser.feedChanges(newer).filter { it.uid !in before }
+        assertEquals(1, added.size)
+        assertEquals("New, event", added.single().title)
+        assertTrue(added.single().whenText.contains("12:00"))
+    }
     @Test
     fun refreshesEnabledFeedsAndContinuesAfterFailure() {
         val feeds = listOf(

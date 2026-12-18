@@ -8,6 +8,165 @@ object IcsParser {
     private val basicDate = DateTimeFormatter.ofPattern("yyyyMMdd")
     const val HISTORY_DAYS = 7L
 
+    internal data class FeedChange(val uid: String, val title: String, val whenText: String)
+
+    internal fun feedChanges(ics: String): List<FeedChange> {
+        val result = mutableListOf<FeedChange>()
+        var lines: MutableList<String>? = null
+        var inAlarm = false
+        for (line in unfold(ics)) {
+            when {
+                line.equals("BEGIN:VEVENT", true) -> lines = mutableListOf()
+                line.equals("END:VEVENT", true) -> {
+                    val props = lines?.mapNotNull(::parseProperty).orEmpty()
+                    fun prop(name: String) = props.firstOrNull { it.name == name }
+                    val uid = prop("UID")?.value
+                    val start = prop("DTSTART")
+                    val date = start?.let(::parseDateValue)
+                    if (!uid.isNullOrBlank() && date != null && prop("RECURRENCE-ID") == null &&
+                        !prop("STATUS")?.value.equals("CANCELLED", true)) {
+                        val local = date.instant.atZone(ZoneId.systemDefault())
+                        val allDay = start.params["VALUE"].equals("DATE", true) || !start.value.contains("T")
+                        val format = if (allDay) "EEE, MMM d · All day" else "EEE, MMM d · h:mm a"
+                        result.add(FeedChange(uid, unescapeText(prop("SUMMARY")?.value ?: "(No title)"),
+                            local.format(DateTimeFormatter.ofPattern(format))))
+                    }
+                    lines = null
+                }
+                line.equals("BEGIN:VALARM", true) -> inAlarm = true
+                line.equals("END:VALARM", true) -> inAlarm = false
+                lines != null && !inAlarm -> lines.add(line)
+            }
+        }
+        return result.distinctBy { it.uid }
+    }
+
+    private fun unescapeText(value: String): String =
+        Regex("""\\([nN\\,;])""").replace(value) {
+            when (it.groupValues[1]) {
+                "n", "N" -> "\n"
+                else -> it.groupValues[1]
+            }
+        }
+
+    internal fun importEvents(ics: String, calendarId: String): List<LocalEvent> {
+            require(ics.contains("BEGIN:VCALENDAR", true) && ics.contains("END:VCALENDAR", true)) {
+                "Not a complete iCalendar file"
+            }
+            val blocks = mutableListOf<List<String>>()
+            var current: MutableList<String>? = null
+            for (line in unfold(ics)) {
+                when {
+                    line.equals("BEGIN:VEVENT", true) -> {
+                        require(current == null) { "Nested events are not supported" }
+                        current = mutableListOf()
+                    }
+                    line.equals("END:VEVENT", true) -> {
+                        val block = current ?: throw IllegalArgumentException("Invalid event ending")
+                        blocks.add(block)
+                        current = null
+                    }
+                    current != null -> current.add(line)
+                }
+            }
+            require(current == null && blocks.isNotEmpty()) { "No complete events found" }
+            return blocks.map { block ->
+                val eventLines = mutableListOf<String>()
+                val alarms = mutableListOf<MutableList<String>>()
+                var alarm: MutableList<String>? = null
+                for (line in block) {
+                    when {
+                        line.equals("BEGIN:VALARM", true) -> {
+                            require(alarm == null) { "Nested alarms are not supported" }
+                            alarm = mutableListOf()
+                        }
+                        line.equals("END:VALARM", true) -> {
+                            alarms.add(alarm ?: throw IllegalArgumentException("Invalid alarm"))
+                            alarm = null
+                        }
+                        alarm != null -> alarm.add(line)
+                        line.startsWith("BEGIN:", true) || line.startsWith("END:", true) ->
+                            throw IllegalArgumentException("Unsupported event component")
+                        else -> eventLines.add(line)
+                    }
+                }
+                require(alarm == null) { "Incomplete alarm" }
+                val props = eventLines.mapNotNull(::parseProperty)
+                fun prop(name: String) = props.firstOrNull { it.name == name }
+                require(props.none { it.name in setOf("RECURRENCE-ID", "RDATE", "DURATION") }) {
+                    "This file has recurrence or duration details that device calendars cannot preserve"
+                }
+                require(!prop("STATUS")?.value.equals("CANCELLED", true)) { "Cancelled events cannot be imported" }
+                val startProp = prop("DTSTART") ?: throw IllegalArgumentException("Event has no start")
+                for (p in props.filter { it.name in setOf("DTSTART", "DTEND", "EXDATE") }) {
+                    p.params["TZID"]?.let {
+                        try { ZoneId.of(it) } catch (e: DateTimeException) {
+                            throw IllegalArgumentException("Unsupported time zone: $it", e)
+                        }
+                    }
+                }
+                val start = parseDateValue(startProp) ?: throw IllegalArgumentException("Invalid event start")
+                val startLocal = start.instant.atZone(ZoneId.systemDefault())
+                val allDay = startProp.params["VALUE"].equals("DATE", true) || !startProp.value.contains("T")
+                val endProp = prop("DTEND")
+                val end = endProp?.let(::parseDateValue)
+                require(endProp == null || end != null) { "Invalid event end" }
+                val endLocal = end?.instant?.atZone(ZoneId.systemDefault())
+                if (allDay) {
+                    require(endLocal == null || endLocal.toLocalDate() == startLocal.toLocalDate().plusDays(1)) {
+                        "Multi-day events cannot be imported without losing information"
+                    }
+                } else {
+                    require(endLocal != null && endLocal.toLocalDate() == startLocal.toLocalDate() &&
+                        endLocal.toLocalTime() > startLocal.toLocalTime()) {
+                        "Timed events must end on the same day"
+                    }
+                    require(startLocal.second == 0 && endLocal.second == 0) { "Seconds in event times are not supported" }
+                }
+                val rule = prop("RRULE")?.value
+                val recurrence = if (rule == null) "" else {
+                    val match = Regex("(?i)^FREQ=(WEEKLY|MONTHLY|YEARLY)$").matchEntire(rule)
+                        ?: throw IllegalArgumentException("This recurrence rule cannot be preserved")
+                    match.groupValues[1].uppercase()
+                }
+                if (recurrence.isNotEmpty() && startProp.value.contains("T")) {
+                    require(start.zone == ZoneId.systemDefault()) {
+                        "Recurring events in another time zone cannot be preserved"
+                    }
+                }
+                val excluded = props.filter { it.name == "EXDATE" }.flatMap { ex ->
+                    ex.value.split(',').map { token ->
+                        val parsed = parseDateValue(Property(ex.name, ex.params, token))
+                            ?: throw IllegalArgumentException("Invalid excluded date")
+                        parsed.instant.atZone(ZoneId.systemDefault()).toLocalDate()
+                    }
+                }.toSet()
+                require(recurrence.isNotEmpty() || excluded.isEmpty()) { "Excluded dates require recurrence" }
+                val reminders = alarms.map { values ->
+                    val alarmProps = values.mapNotNull(::parseProperty)
+                    val trigger = alarmProps.firstOrNull { it.name == "TRIGGER" }
+                        ?: throw IllegalArgumentException("Alarm has no trigger")
+                    require(alarmProps.none { it.name == "REPEAT" || it.name == "DURATION" } &&
+                        trigger.params["RELATED"]?.uppercase() in listOf(null, "START") &&
+                        !trigger.params["VALUE"].equals("DATE-TIME", true)) { "This alarm cannot be preserved" }
+                    val duration = parseAlarmDuration(trigger.value)
+                        ?: throw IllegalArgumentException("Unsupported alarm")
+                    val seconds = duration.seconds
+                    require(seconds <= 0 && seconds % 60 == 0L && seconds >= -Int.MAX_VALUE.toLong() * 60) {
+                        "This alarm cannot be preserved"
+                    }
+                    (-seconds / 60).toInt()
+                }
+                fun minute(value: ZonedDateTime) = value.hour * 60 + value.minute
+                LocalEvent(java.util.UUID.randomUUID().toString(), calendarId,
+                    unescapeText(prop("SUMMARY")?.value ?: "(No title)"), startLocal.toLocalDate(),
+                    if (allDay) 0 else minute(startLocal), if (allDay) 0 else minute(endLocal!!),
+                    allDay, unescapeText(prop("LOCATION")?.value ?: ""),
+                    unescapeText(prop("DESCRIPTION")?.value ?: ""), unescapeText(prop("CATEGORIES")?.value ?: ""),
+                    recurrence, reminders, excluded)
+            }
+    }
+
     fun parse(
         ics: String,
         feedName: String,

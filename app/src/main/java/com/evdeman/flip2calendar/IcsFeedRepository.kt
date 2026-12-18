@@ -19,6 +19,7 @@ class IcsFeedRepository(private val context: Context) {
         const val PREFS_NAME = "ics_feeds"
         const val FEEDS_KEY = "feeds"
         const val CACHE_PREFIX = "cache:"
+        private val refreshLock = Any()
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -77,7 +78,16 @@ class IcsFeedRepository(private val context: Context) {
             if (!body.contains("BEGIN:VCALENDAR", ignoreCase = true))
                 throw IcsFeedException("Response is not an iCalendar feed")
             IcsParser.parse(body, feed.name)
-            cache(feed.id, body)
+            synchronized(refreshLock) {
+                val old = cached(feed.id)
+                cache(feed.id, body)
+                if (old != null && feed.alertsEnabled && !AppVisibility.isVisible()) {
+                    val previous = IcsParser.feedChanges(old).map { it.uid }.toSet()
+                    IcsParser.feedChanges(body).filter { it.uid !in previous }.forEach {
+                        NewEventNotifications.notify(context, feed.id, it)
+                    }
+                }
+            }
             IcsFeedReminderScheduler.enqueueFeed(context, feed.id)
             return body
         } finally {

@@ -14,6 +14,21 @@ import java.time.LocalDate
 @Config(sdk = [29], manifest = Config.NONE)
 class LocalCalendarStoreTest {
     @Test
+    fun importPreservesExclusionsAndRollsBackOnFailure() {
+        val store = LocalCalendarStore.get(RuntimeEnvironment.getApplication())
+        val event = LocalEvent("imported", LocalCalendarStore.DEFAULT_ID, "Test", LocalDate.of(2030, 1, 1),
+            600, 660, false, "", "", "", "WEEKLY", emptyList(), setOf(LocalDate.of(2030, 1, 8)))
+        store.importEvents(listOf(event))
+        assertEquals(event.excludedDates, store.events().single().excludedDates)
+        try {
+            store.importEvents(listOf(event.copy(id = "new"), event.copy(id = "bad", calendarId = "missing")))
+            throw AssertionError("Expected foreign key failure")
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            assertEquals(listOf("imported"), store.events().map { it.id })
+        }
+    }
+
+    @Test
     fun persistsCalendarsAndRecurringEditsAndDeletes() {
         val store = LocalCalendarStore.get(RuntimeEnvironment.getApplication())
         assertEquals("Device", store.calendars().single().name)

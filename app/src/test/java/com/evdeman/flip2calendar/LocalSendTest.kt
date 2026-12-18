@@ -5,10 +5,14 @@ import com.sun.net.httpserver.HttpsExchange
 import com.sun.net.httpserver.HttpsParameters
 import com.sun.net.httpserver.HttpsServer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -215,7 +219,7 @@ class LocalSendTest {
             LocalSendClient(peer, identity).send(byteArrayOf(1), null)
             throw AssertionError("Expected rejection")
         } catch (e: java.io.IOException) {
-            assertTrue(e.message!!.contains("rejected"))
+            assertTrue(e.message, e.message!!.contains("rejected"))
         }
         assertFalse(uploadSeen.get())
         prepareStatus = 200
@@ -251,5 +255,89 @@ class LocalSendTest {
         assertNull(localSendPeer(payload.put("protocol", "http").toString(), address))
         assertNull(localSendPeer(payload.put("protocol", "https").put("fingerprint", "fake").toString(), address))
         assertNull(localSendPeer("bad json", address))
+    }
+
+    @Test
+    fun builtInReceiverRejectsThenAcceptsCalendar() = runBlocking {
+        val port = java.net.ServerSocket(0).use { it.localPort }
+        val ready = CompletableDeferred<Unit>()
+        var allow = false
+        var receivedBytes = byteArrayOf()
+        val receiver = LocalSendReceiver(identity, { _, _, _ -> allow },
+            { receivedBytes = it }, port) { ready.complete(Unit) }
+        val job = async(Dispatchers.IO) { receiver.run() }
+        try {
+            withTimeout(5000) { ready.await() }
+            val client = LocalSendClient(LocalSendPeer("test", "127.0.0.1", port, identity.fingerprint), identity)
+            try {
+                client.send("BEGIN:VCALENDAR".toByteArray(), null, "meeting.ics")
+                throw AssertionError("Expected rejection")
+            } catch (e: java.io.IOException) {
+                if (job.isCompleted) job.await()
+                assertTrue(e.message, e.message!!.contains("rejected"))
+            }
+            allow = true
+            val contents = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray()
+            client.send(contents, null, "meeting.ics")
+            withTimeout(5000) { job.await() }
+            assertArrayEquals(contents, receivedBytes)
+        } finally {
+            job.cancel()
+        }
+    }
+
+    @Test
+    fun builtInReceiverAcceptsChunkedUploadWithoutChecksum() = runBlocking {
+        val port = java.net.ServerSocket(0).use { it.localPort }
+        val ready = CompletableDeferred<Unit>()
+        var receivedBytes = byteArrayOf()
+        val receiver = LocalSendReceiver(identity, { _, _, _ -> true },
+            { receivedBytes = it }, port) { ready.complete(Unit) }
+        val job = async(Dispatchers.IO) { receiver.run() }
+        try {
+            withTimeout(5000) { ready.await() }
+            val trust = object : javax.net.ssl.X509TrustManager {
+                override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> = emptyArray()
+                override fun checkClientTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) = Unit
+                override fun checkServerTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {
+                    if (chain == null || sha256(chain.first().encoded) != identity.fingerprint)
+                        throw java.security.cert.CertificateException("Wrong receiver")
+                }
+            }
+            val ssl = SSLContext.getInstance("TLS").apply { init(identity.managers, arrayOf(trust), null) }
+            val client = okhttp3.OkHttpClient.Builder().sslSocketFactory(ssl.socketFactory, trust)
+                .hostnameVerifier { _, _ -> true }.build()
+            val contents = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray()
+            val info = JSONObject().put("alias", "sender").put("fingerprint", identity.fingerprint)
+            val file = JSONObject().put("fileName", "meeting.ics").put("size", contents.size)
+                .put("sha256", JSONObject.NULL)
+            val payload = JSONObject().put("info", info).put("files", JSONObject().put("file", file))
+            val prepared = withContext(Dispatchers.IO) {
+                val request = okhttp3.Request.Builder().url("https://127.0.0.1:$port/api/localsend/v2/prepare-upload")
+                    .post(payload.toString().toByteArray().toRequestBody()).build()
+                client.newCall(request).execute().use {
+                    assertEquals(200, it.code)
+                    JSONObject(it.body!!.string())
+                }
+            }
+            val uploadUrl = okhttp3.HttpUrl.Builder().scheme("https").host("127.0.0.1").port(port)
+                .addPathSegments("api/localsend/v2/upload")
+                .addQueryParameter("sessionId", prepared.getString("sessionId"))
+                .addQueryParameter("fileId", "file")
+                .addQueryParameter("token", prepared.getJSONObject("files").getString("file")).build()
+            val chunked = object : okhttp3.RequestBody() {
+                override fun contentType(): okhttp3.MediaType? = null
+                override fun writeTo(sink: okio.BufferedSink) { sink.write(contents) }
+            }
+            withContext(Dispatchers.IO) {
+                client.newCall(okhttp3.Request.Builder().url(uploadUrl).post(chunked).build()).execute().use {
+                    assertEquals(200, it.code)
+                }
+            }
+            withTimeout(5000) { job.await() }
+            assertArrayEquals(contents, receivedBytes)
+        } finally {
+            job.cancel()
+        }
     }
 }

@@ -963,6 +963,7 @@ class MainActivity : AppCompatActivity() {
             if (event.description.isNotEmpty()) {
                 appendLine()
                 appendLine(event.description)
+                appendLine()
             }
             appendLine(event.calendarName)
         }

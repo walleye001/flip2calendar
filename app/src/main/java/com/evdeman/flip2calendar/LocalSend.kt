@@ -232,12 +232,12 @@ internal class LocalSendClient(private val peer: LocalSendPeer, private val iden
         }
     }
 
-    suspend fun send(contents: ByteArray, pin: String?) {
+    suspend fun send(contents: ByteArray, pin: String?, filename: String = "flipcal2.ics") {
         val id = UUID.randomUUID().toString()
         val info = JSONObject().put("alias", "flipcal2").put("version", "2.2")
             .put("deviceType", "mobile").put("fingerprint", identity.fingerprint)
             .put("port", 53317).put("protocol", "https").put("download", false)
-        val file = JSONObject().put("id", id).put("fileName", "flipcal2.ics")
+        val file = JSONObject().put("id", id).put("fileName", filename)
             .put("size", contents.size).put("fileType", "text/calendar").put("sha256", sha256(contents))
         val payload = JSONObject().put("info", info).put("files", JSONObject().put(id, file))
         val prepareUrl = base.newBuilder().addPathSegments("api/localsend/v2/prepare-upload")

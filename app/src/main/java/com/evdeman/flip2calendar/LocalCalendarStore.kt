@@ -171,6 +171,7 @@ internal class LocalCalendarStore private constructor(context: Context) :
                 put("recurrence", saved.recurrence)
                 put("reminders", saved.reminders.joinToString(","))
             }
+
             val updated = db.update("events", values, "id=?", arrayOf(saved.id))
             if (updated == 0) db.insertOrThrow("events", null, values)
             if (occurrence == null && updated != 0 && shiftExclusions != 0L) {
@@ -180,6 +181,21 @@ internal class LocalCalendarStore private constructor(context: Context) :
                 }
                 db.delete("exclusions", "event_id=?", arrayOf(saved.id))
                 dates.forEach { exclude(db, saved.id, it) }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun importEvents(events: List<LocalEvent>) {
+        require(events.isNotEmpty())
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            events.forEach { event ->
+                save(event)
+                event.excludedDates.forEach { exclude(db, event.id, it) }
             }
             db.setTransactionSuccessful()
         } finally {

@@ -37,6 +37,8 @@ Feed alerts are enabled by default and can be changed individually under **Setti
 
 Feed alarms are scheduled from cached events up to 60 days ahead and restored after reboot. Refresh the feed or open the app to schedule later events, especially if automatic sync is off. Google popup reminders use the event's overrides or calendar defaults and are refreshed when the app loads or an event is saved. Google reminder updates require network access; on Android 15 and later, open the app after reboot to restore them. Android notification permission, exact-alarm permission, battery restrictions, and device settings can affect delivery; when exact alarms are unavailable, reminders may arrive late.
 
+After an iCalendar feed refresh, newly added event IDs generate a notification when the app is not visible and feed alerts are enabled. The first successful refresh establishes a baseline without notifying. Edits to existing events do not generate new-event notifications. This currently applies to iCalendar feeds, not Google Calendar.
+
 After upgrading from an earlier version, reboot and reopen the app to clear any Google reminders scheduled by the old version.
 
 ## Device calendars
@@ -54,6 +56,12 @@ The app can send exported events and device calendars to a LocalSend receiver wi
 Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: check the receiver's name and IP before sending private information, especially on shared networks. The receiver certificate is pinned for the transfer, but initial discovery does not prove the device's identity. Local networks may block discovery or connections; manual IP entry can help when multicast is blocked. Canceled, rejected, or failed transfers keep local events. After a successful transfer the app offers, but never automatically performs, deletion; confirm the file is usable on the receiver first.
 
 The second beta replaces the first beta's LocalSend device identity to fix Android 11 TLS signing. A receiver may show flipcal2 as a new device and require you to accept it again.
+
+### Importing calendars
+
+Choose **Settings > Import** to select an `.ics` file or receive one over LocalSend while the receive screen is open. Pick a device calendar and approve the import. Imports create new local copies; importing the same file twice creates duplicates.
+
+The device calendar cannot represent every iCalendar feature. Import rejects unsupported recurrence rules, multi-day events, and other unsupported timing details rather than converting those features. LocalSend receive is experimental and requires both devices on the same local network; accept transfers only from devices you trust.
 
 Device calendars are stored in the app on this phone and are not automatically synchronized. Uninstalling the app or clearing its data can remove them. Sharing a live iCalendar link would require a server and is not included.
 

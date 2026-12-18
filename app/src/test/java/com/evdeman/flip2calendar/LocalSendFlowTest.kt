@@ -19,7 +19,7 @@ class LocalSendFlowTest {
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         controller.get().setTheme(R.style.Theme_Flip2Calendar)
         controller.setup()
-        LocalSendFlow(controller.get()).send("calendar") { throw AssertionError("Nothing was sent") }
+        LocalSendFlow(controller.get()).send("calendar", "calendar.ics") { throw AssertionError("Nothing was sent") }
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
         assertTrue(dialog.isShowing)
         assertEquals(2, dialog.listView.count)

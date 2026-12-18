@@ -25,9 +25,16 @@ internal fun calendarTextIntent(contents: String, sms: Boolean): Intent =
     if (sms) Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", contents)
     else Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, contents)
 
+internal fun calendarExportFilename(name: String): String {
+    val safe = name.trim().replace(Regex("""[\\/:*?"<>|\p{Cntrl}]+"""), " ")
+        .replace(Regex("\\s+"), " ").trim(' ', '.').take(80).trimEnd(' ', '.')
+    return "${safe.ifEmpty { "calendar" }}.ics"
+}
+
 internal class IcsExportController(private val activity: AppCompatActivity, private val onChanged: () -> Unit = {}) {
     private data class Export(
         val name: String,
+        val filename: String,
         val snapshot: List<LocalEvent>,
         val occurrence: LocalDate?,
         val contents: String
@@ -98,7 +105,7 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
 
     fun external(event: CalendarEvent) {
         try {
-            chooseDestination(Export(event.calendarName, emptyList(), null, IcsExport.external(event)))
+            chooseDestination(Export(event.calendarName, calendarExportFilename(event.title), emptyList(), null, IcsExport.external(event)))
         } catch (e: Exception) {
             notify("Could not export event: ${e.message}")
         }
@@ -107,7 +114,8 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
     private fun prepare(name: String, events: List<LocalEvent>, occurrence: LocalDate?) {
         try {
             val exported = if (occurrence == null) events else listOf(IcsExport.occurrence(events.single(), occurrence))
-            val export = Export(name, events, occurrence, IcsExport.local(name, exported))
+            val filename = calendarExportFilename(if (events.size == 1) events.single().title else name)
+            val export = Export(name, filename, events, occurrence, IcsExport.local(name, exported))
             chooseDestination(export)
         } catch (e: Exception) {
             notify("Could not export: ${e.message}")
@@ -118,7 +126,7 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
         AlertDialog.Builder(activity).setTitle("Export .ics")
             .setItems(arrayOf("LocalSend", "Share calendar file", "Share file with more apps", "Share calendar text", "Text message", "Save file")) { _, index ->
                 when (index) {
-                    0 -> LocalSendFlow(activity).send(export.contents) {
+                    0 -> LocalSendFlow(activity).send(export.contents, export.filename) {
                         confirmDelete(export, "File sent. Confirm it on the receiving device.")
                     }
                     1 -> share(export, "text/calendar")
@@ -149,7 +157,7 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/calendar"
-            putExtra(Intent.EXTRA_TITLE, "flipcal2.ics")
+            putExtra(Intent.EXTRA_TITLE, export.filename)
         }
         try {
             pending = export
@@ -162,9 +170,9 @@ internal class IcsExportController(private val activity: AppCompatActivity, priv
 
     private fun share(export: Export, mimeType: String) {
         try {
-            val directory = File(activity.cacheDir, "calendar-exports")
+            val directory = File(activity.cacheDir, "calendar-exports/${UUID.randomUUID()}")
             check(directory.isDirectory || directory.mkdirs()) { "Could not create export directory" }
-            val file = File(directory, "${UUID.randomUUID()}.ics")
+            val file = File(directory, export.filename)
             file.writeText(export.contents, Charsets.UTF_8)
             val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
             val intent = calendarShareIntent(uri, mimeType)
