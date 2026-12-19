@@ -6,25 +6,18 @@ This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemo
 
 [Download an APK](https://github.com/walleye001/flipcal2/releases) · [Prerequisites](#prerequisites) · [Themes](#themes) · [Getting started](#getting-started) · [Phone controls](#phone-controls) · [Calendar sources](#calendar-sources) · [Import and export](#import-and-export)
 
+## At a glance
+
+![Feature previews showing day and week views, calendar sources, event editing, import and export, and themes](docs/images/feature-preview.png)
+
+Rendered app views use sample events; appearance may vary by device and theme.
+
 ## Prerequisites
 
 - An Android 10 (API 29) or newer device; the TCL FLIP 2 requires AOSP and was originally used jailbroken. KaiOS is not supported.
 - An internet connection for iCal feeds, Google Calendar, and app updates. Device calendars work offline.
 - **Optional Google Calendar:** a Google account, a web OAuth client, and a browser on the phone for Google sign-in and consent. The browser is not needed for routine sync after authorization and can be disabled if the phone allows it; enable it again if reauthorization is needed. The app does not install or disable a browser.
 - To receive a Google credentials JSON file or calendar files via LocalSend, connect the phone and sending device to the same Wi-Fi.
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/day-view.png" width="150" alt="Day view with events"><br><b>Day</b></td>
-    <td align="center"><img src="docs/images/week-view.png" width="150" alt="Week view with selected day and events"><br><b>Week</b></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/images/month-view.png" width="150" alt="Month calendar with a selected date"><br><b>Month</b></td>
-    <td align="center"><img src="docs/images/settings.png" width="150" alt="Settings menu"><br><b>Settings</b></td>
-  </tr>
-</table>
-
-Screenshots are examples; appearance and menu details may vary by version and theme.
 
 ## Themes
 
@@ -83,13 +76,6 @@ Choose **Settings > View > Theme** for dark and light palettes including Ice, St
 
 The View menu also groups agenda options and independent Google and iCal visibility settings. Hiding a source in the view does **not** disable its sync or notifications.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/view-settings.png" width="150" alt="View settings menu"><br>View settings</td>
-    <td align="center"><img src="docs/images/theme-choices.png" width="150" alt="Theme selection list"><br>Theme choices</td>
-  </tr>
-</table>
-
 ## Calendar sources
 
 | Source | Create and edit on the phone? | Sync |
@@ -114,13 +100,6 @@ To make a long URL easier to enter, text it to your phone and copy it if your ph
 Android schedules background checks, so battery and network restrictions can delay them. The schedule persists across reboots; open the updated app once after installation to enable checks for existing feeds.
 
 Feeds are **read-only**: changes made on the phone do not write back to the provider. To add events to a shared iCloud/iCal calendar, use the [iCal workaround](#ical-workaround-for-shared-calendars). The parser supports timed and all-day events, IANA/fixed-offset/UTC time zones, and daily, weekly, monthly, and yearly recurrence expansion.
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/calendars.png" width="150" alt="Calendar settings"><br>Calendar settings</td>
-    <td align="center"><img src="docs/images/add-feed.png" width="150" alt="Add iCalendar feed form"><br>Add a feed</td>
-  </tr>
-</table>
 
 ### Google Calendar
 
@@ -147,13 +126,6 @@ Use **+New**, choose a device calendar, enter event details, and press **Save**.
 
 Device calendars live in the app on this phone: they do not automatically sync. **Uninstalling or clearing app data can remove them.** Export important events before doing either. A live subscription link for a device calendar is not included.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/event-editor.png" width="150" alt="New event editor"><br>Create an event</td>
-    <td align="center"><img src="docs/images/share-event.png" width="150" alt="Event sharing options"><br>Share an event</td>
-  </tr>
-</table>
-
 ## Notifications and reminders
 
 Open **Settings > Calendars > Notifications > Feed alerts** to control alerts for individual iCal feeds. Feed alerts are on by default:
@@ -171,13 +143,6 @@ Android notification and exact-alarm permissions, battery restrictions, and devi
 
 **Settings > Import / Export** contains file and LocalSend import options, export guidance, and the iCal workaround. You can also export an individual event from its details or a whole device calendar from its calendar menu.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/import-export.png" width="150" alt="Import and export settings"><br>Import / Export</td>
-    <td align="center"><img src="docs/images/localsend.png" width="150" alt="LocalSend sharing options"><br>LocalSend</td>
-  </tr>
-</table>
-
 ### Send an event or calendar
 
 To copy events into a writable Google calendar, select an event and choose **Share > Export to Google**. When editing a device event, **Share saved event** shares the last saved version, not unsaved edits. For several device events, open **Settings > Calendars > Manage feeds**, select a device calendar, choose **Export to Google**, and select events. Choose a destination and confirm. After all copies are accepted, you can keep or delete the device originals; check Google before deleting them. Originals are always kept after an incomplete transfer, so check Google before retrying to avoid duplicates. Local recurring events can be copied and removed as a series or an occurrence; remote recurring events are copied as individual occurrences and their originals are kept. Some remote reminders may not be available for copying.
@@ -188,12 +153,6 @@ To copy events into a writable Google calendar, select an event and choose **Sha
 4. Verify the file arrives and can be imported before removing local events. Saving or a successful transfer can offer a deletion prompt; the app never deletes the events automatically. Canceling or an unconfirmed share keeps them.
 
 **Share file with more apps** may offer messaging or Bluetooth apps that accept attachments; availability and delivery depend on the app and carrier. **Share calendar text** and **Text message** send calendar contents as text, not an `.ics` attachment; long calendars may require many messages. To send a file instead, save it and attach it in a compatible app. Android Bluetooth file transfer may work with Android devices, but iPhone AirDrop is not ordinary Android Bluetooth file transfer.
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/confirm-remove.png" width="150" alt="Confirmation before removing exported local events"><br>Deletion requires confirmation</td>
-  </tr>
-</table>
 
 ### LocalSend
 
@@ -226,8 +185,6 @@ Imports create local copies; importing the same file twice creates duplicates. U
 ## App updates
 
 Open **Settings > Updates > Check for updates** for stable releases, or hold the control to check for beta releases. View the current version's notes with **Installed changelog**. When an update is available, choose **Update changelog** or use the left soft key for its notes.
-
-<img src="docs/images/updates.png" width="150" alt="Updates settings screen">
 
 Release notes require internet access. Beta checks only offer newer, versioned prereleases. Android still requires confirmation and permission to install APKs; replacing an APK under an unchanged tag is not detected. Older v1.5-beta installations must first install a newer APK manually because their built-in updater is disabled.
 
