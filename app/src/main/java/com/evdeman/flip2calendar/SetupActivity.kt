@@ -42,6 +42,10 @@ class SetupActivity : AppCompatActivity() {
         if (!existingId.isNullOrEmpty()) etClientId.setText(existingId)
         if (!existingSecret.isNullOrEmpty()) etClientSecret.setText(existingSecret)
 
+        findViewById<Button>(R.id.btnReceiveGoogleCredentials).setOnClickListener {
+            LocalSendReceiveFlow(this).receiveGoogleCredentials(::populateGoogleCredentials)
+        }
+
         btnSave.setOnClickListener {
             val clientId = etClientId.text.toString().trim()
             val clientSecret = etClientSecret.text.toString().trim()
@@ -76,6 +80,11 @@ class SetupActivity : AppCompatActivity() {
                 .putExtra(MainActivity.EXTRA_START_GOOGLE_SIGN_IN, true))
             finish()
         }
+    }
+
+    internal fun populateGoogleCredentials(credentials: GoogleCredentials) {
+        findViewById<EditText>(R.id.etClientId).setText(credentials.clientId)
+        findViewById<EditText>(R.id.etClientSecret).setText(credentials.clientSecret)
     }
 
     override fun onResume() {

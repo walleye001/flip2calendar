@@ -270,6 +270,12 @@ class LocalSendTest {
             withTimeout(5000) { ready.await() }
             val client = LocalSendClient(LocalSendPeer("test", "127.0.0.1", port, identity.fingerprint), identity)
             try {
+                client.send("{}".toByteArray(), null, "client.json")
+                throw AssertionError("Calendar receiver must reject JSON")
+            } catch (_: java.io.IOException) {
+                assertFalse(job.isCompleted)
+            }
+            try {
                 client.send("BEGIN:VCALENDAR".toByteArray(), null, "meeting.ics")
                 throw AssertionError("Expected rejection")
             } catch (e: java.io.IOException) {
@@ -281,6 +287,43 @@ class LocalSendTest {
             client.send(contents, null, "meeting.ics")
             withTimeout(5000) { job.await() }
             assertArrayEquals(contents, receivedBytes)
+        } finally {
+            job.cancel()
+        }
+    }
+
+    @Test
+    fun credentialReceiverAcceptsJsonOnlyAfterConfirmation() = runBlocking {
+        val port = java.net.ServerSocket(0).use { it.localPort }
+        val ready = CompletableDeferred<Unit>()
+        var allow = false
+        var credentials: GoogleCredentials? = null
+        val receiver = LocalSendReceiver(identity, { _, _, _ -> allow },
+            { credentials = parseGoogleCredentials(it) }, port, LocalSendFileType.GOOGLE_CREDENTIALS) {
+            ready.complete(Unit)
+        }
+        val job = async(Dispatchers.IO) { receiver.run() }
+        try {
+            withTimeout(5000) { ready.await() }
+            val client = LocalSendClient(LocalSendPeer("test", "127.0.0.1", port, identity.fingerprint), identity)
+            val json = """{"web":{"client_id":"test.apps.googleusercontent.com","client_secret":"example"}}""".toByteArray()
+            for ((name, contents) in listOf(
+                "meeting.ics" to json,
+                "client.json" to ByteArray(LocalSendFileType.GOOGLE_CREDENTIALS.maxBytes + 1),
+                "client.json" to json
+            )) {
+                try {
+                    client.send(contents, null, name)
+                    throw AssertionError("Expected rejection")
+                } catch (_: java.io.IOException) {
+                    assertNull(credentials)
+                }
+            }
+            allow = true
+            client.send(json, null, "client.JSON")
+            withTimeout(5000) { job.await() }
+            assertEquals("test.apps.googleusercontent.com", credentials!!.clientId)
+            assertEquals("example", credentials!!.clientSecret)
         } finally {
             job.cancel()
         }

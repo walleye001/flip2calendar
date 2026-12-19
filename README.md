@@ -109,6 +109,8 @@ Google is optional; the app communicates with the Calendar REST API without Goog
 - [Google OAuth setup](https://github.com/jevdemon/flip2calendar/blob/main/README.md#google-oauth-setup-required)
 - [How OAuth works on AOSP](https://github.com/jevdemon/flip2calendar#how-oauth-works-on-aosp)
 
+In Google setup, choose **Receive JSON via LocalSend** to receive the downloaded web OAuth credentials file from a device on the same Wi-Fi. Accept the sender on the phone; the client ID and secret populate the fields. Review them and choose **Save and Continue** when ready. Receiving the file does not itself save credentials or start sign-in. The authorized redirect URI must exactly match the app's `http://localhost` (without a trailing slash).
+
 Saving credentials opens a browser for Google sign-in. If no browser is available, install or enable one, then return to **Google setup** and save the credentials again. Once connected, routine synchronization and token refresh do not require a browser; if your phone permits it, you can disable the browser afterward and re-enable it if Google asks you to sign in again. Do not clear app data or uninstall to retry; that can remove local events.
 
 Google's [limited-input device flow](https://developers.google.com/identity/protocols/oauth2/limited-input-device#allowedscopes) does not include Calendar scopes, so a browser-free device-code sign-in is not available for this integration. The app does not install or disable a browser for you. The existing Google setup uses a web OAuth client and localhost redirect; it has not been verified on every device or account and may require different credentials or future changes to meet Google's current Android guidance.

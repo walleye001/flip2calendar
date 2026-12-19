@@ -21,11 +21,17 @@ import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
 
+internal enum class LocalSendFileType(val extension: String, val maxBytes: Int, val sizeLabel: String) {
+    CALENDAR(".ics", MAX_CALENDAR_BYTES, "2 MB"),
+    GOOGLE_CREDENTIALS(".json", 64 * 1024, "64 KB")
+}
+
 internal class LocalSendReceiver(
     private val identity: LocalSendIdentity,
     private val confirm: suspend (String, String, String) -> Boolean,
     private val receive: suspend (ByteArray) -> Unit,
     private val port: Int = 53317,
+    private val fileType: LocalSendFileType = LocalSendFileType.CALENDAR,
     private val onListening: () -> Unit = {}
 ) {
     private data class Session(val id: String, val token: String, val fileId: String,
@@ -112,13 +118,13 @@ internal class LocalSendReceiver(
                     val senderInfo = data.getJSONObject("info")
                     require(senderInfo.getString("fingerprint").equals(fingerprint, true)) { "Sender identity mismatch" }
                     val files = data.getJSONObject("files")
-                    require(files.length() == 1) { "Send one .ics file at a time" }
+                    require(files.length() == 1) { "Send one ${fileType.extension} file at a time" }
                     val id = files.keys().next()
                     val file = files.getJSONObject(id)
                     val name = file.getString("fileName")
                     val size = file.getLong("size")
-                    require(name.endsWith(".ics", true) && size in 1..MAX_CALENDAR_BYTES.toLong()) {
-                        "Only .ics files up to 2 MB are supported"
+                    require(name.endsWith(fileType.extension, true) && size in 1..fileType.maxBytes.toLong()) {
+                        "Only ${fileType.extension} files up to ${fileType.sizeLabel} are supported"
                     }
                     val checksum = if (file.isNull("sha256")) null else file.getString("sha256")
                     require(checksum == null || checksum.matches(Regex("[0-9a-fA-F]{64}"))) {
@@ -204,7 +210,7 @@ internal class LocalSendReceiver(
             if (header.isEmpty()) {
                 val body = ByteArrayOutputStream()
                 fun readBytes(count: Int) {
-                    require(count >= 0 && body.size().toLong() + count <= MAX_CALENDAR_BYTES) { "File too large" }
+                    require(count >= 0 && body.size().toLong() + count <= fileType.maxBytes) { "File too large" }
                     val buffer = ByteArray(8192)
                     var remaining = count
                     while (remaining > 0) {

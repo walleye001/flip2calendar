@@ -89,6 +89,14 @@
             android:textStyle="bold"
             android:layout_marginBottom="12dp"/>
 
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnReceiveGoogleCredentials"
+            style="@style/CalendarMenuRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Receive JSON via LocalSend"
+            android:textSize="16sp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
