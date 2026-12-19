@@ -193,6 +193,19 @@
         <item name="android:drawSelectorOnTop">true</item>
     </style>
 
+    <style name="CalendarTimePickerDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">?attr/calendarToolbarSurface</item>
+        <item name="android:colorAccent">?attr/colorAccent</item>
+        <item name="android:colorControlActivated">?attr/colorAccent</item>
+        <item name="android:textColorPrimary">?attr/calendarTextPrimary</item>
+        <item name="android:textColorSecondary">?attr/calendarTextSecondary</item>
+        <item name="android:timePickerStyle">@style/CalendarTimePicker</item>
+    </style>
+
+    <style name="CalendarTimePicker" parent="@android:style/Widget.Material.TimePicker">
+        <item name="android:timePickerMode">spinner</item>
+    </style>
+
     <style name="CalendarMenuRow" parent="@android:style/Widget.Material.Button.Borderless">
         <item name="android:background">?attr/calendarToolbarSurface</item>
         <item name="android:backgroundTint">@null</item>

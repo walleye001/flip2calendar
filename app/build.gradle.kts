@@ -19,12 +19,12 @@ android {
         applicationId = "com.evdeman.flip2calendar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 23
-        versionName = "2.0-beta.10"
+        versionCode = 24
+        versionName = "2.0-beta.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${secretsProperties.getProperty("GOOGLE_CLIENT_ID", "")}\"")
         buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${secretsProperties.getProperty("GOOGLE_CLIENT_SECRET", "")}\"")
-        buildConfigField("String", "FORK_RELEASE_TAG", "\"v2.0-beta.10\"")
+        buildConfigField("String", "FORK_RELEASE_TAG", "\"v2.0-beta.11\"")
     }
 
     buildFeatures {

@@ -231,9 +231,9 @@ class ThemeScreenTest {
             val list = activity.findViewById<ListView>(R.id.lvFeeds)
             val surface = themeColor(activity, R.attr.calendarSurface)
             val selected = themeColor(activity, R.attr.calendarSelection)
-            for (position in 0..1) {
+            for (position in 1..2) {
                 val row = list.adapter.getView(position, null, list) as LinearLayout
-                val checkbox = row.getChildAt(0) as TextView
+                val checkbox = (row.getChildAt(0) as android.widget.FrameLayout).getChildAt(0) as TextView
                 val texts = row.getChildAt(1) as LinearLayout
                 for (text in listOf(checkbox, texts.getChildAt(0) as TextView, texts.getChildAt(1) as TextView)) {
                     assertContrast("Feed row", text.currentTextColor, surface)

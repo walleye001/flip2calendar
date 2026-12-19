@@ -364,6 +364,16 @@
                 />
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnShare"
+                style="@style/CalendarMenuRow"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Share saved event"
+                android:textColor="?attr/calendarTextPrimary"
+                android:textSize="16sp"
+                android:visibility="gone"/>
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnDelete"
                 style="@style/CalendarMenuRow"
                 android:layout_width="match_parent"

@@ -1,9 +1,12 @@
 package com.evdeman.flip2calendar
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -43,6 +46,18 @@ class FeedScreenTest {
         assertTrue(detail(1).contains("iCal"))
         assertTrue(detail(2).contains("Google"))
         assertTrue(detail(3).contains("Google calendar"))
+        val deviceIcon = ((list.adapter.getView(0, null, list) as LinearLayout).getChildAt(0) as FrameLayout)
+        val googleIcon = ((list.adapter.getView(3, null, list) as LinearLayout).getChildAt(0) as FrameLayout)
+        assertTrue(deviceIcon.getChildAt(0) is ImageView)
+        assertTrue(googleIcon.getChildAt(0) is ImageView)
+        assertEquals(deviceIcon.layoutParams.width, googleIcon.layoutParams.width)
+        assertEquals(deviceIcon.layoutParams.height, googleIcon.layoutParams.height)
+        val deviceBitmap = BitmapFactory.decodeResource(activity.resources, R.drawable.calendar_device)
+        val googleBitmap = BitmapFactory.decodeResource(activity.resources, R.drawable.calendar_google)
+        assertEquals(deviceBitmap.width, googleBitmap.width)
+        assertEquals(deviceBitmap.height, googleBitmap.height)
+        assertEquals(0, android.graphics.Color.alpha(deviceBitmap.getPixel(0, 0)))
+        assertEquals(0, android.graphics.Color.alpha(googleBitmap.getPixel(0, 0)))
 
         list.performItemClick(list.adapter.getView(1, null, list), 1, 1)
         var dialog = ShadowDialog.getLatestDialog() as AlertDialog

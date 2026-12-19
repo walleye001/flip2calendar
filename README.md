@@ -87,6 +87,8 @@ Use an iCal subscription URL from your calendar provider; no Google account or G
 3. Select the iCal row for on/off and edit/delete actions, or **Sync** to refresh enabled feeds.
 4. Set the background refresh interval between 15 minutes and 24 hours, or turn automatic checks off.
 
+To make a long URL easier to enter, text it to your phone and copy it if your phone supports copying, or use a smartphone-to-text-field app supported by your phone. You can also type the link once.
+
 `http://`, `https://`, `webcal://`, and `webcals://` URLs are supported; `webcal` and `webcals` are normalized to HTTPS. Feed status reports invalid URLs, network/HTTP errors, invalid responses, and parsing failures. Cached events remain available after a failed refresh, and the next scheduled check retries it.
 
 Android schedules background checks, so battery and network restrictions can delay them. The schedule persists across reboots; open the updated app once after installation to enable checks for existing feeds.
@@ -156,7 +158,7 @@ Android notification and exact-alarm permissions, battery restrictions, and devi
 
 ### Send an event or calendar
 
-To copy events into a writable Google calendar, select an event and choose **Share > Export to Google**. For several device events, open **Settings > Calendars > Manage feeds**, select a device calendar, choose **Export to Google**, and select events. Choose a destination and confirm. After all copies are accepted, you can keep or delete the device originals; check Google before deleting them. Originals are always kept after an incomplete transfer, so check Google before retrying to avoid duplicates. Local recurring events can be copied and removed as a series or an occurrence; remote recurring events are copied as individual occurrences and their originals are kept. Some remote reminders may not be available for copying.
+To copy events into a writable Google calendar, select an event and choose **Share > Export to Google**. When editing a device event, **Share saved event** shares the last saved version, not unsaved edits. For several device events, open **Settings > Calendars > Manage feeds**, select a device calendar, choose **Export to Google**, and select events. Choose a destination and confirm. After all copies are accepted, you can keep or delete the device originals; check Google before deleting them. Originals are always kept after an incomplete transfer, so check Google before retrying to avoid duplicates. Local recurring events can be copied and removed as a series or an occurrence; remote recurring events are copied as individual occurrences and their originals are kept. Some remote reminders may not be available for copying.
 
 1. Select an event and choose **Share > Export .ics**, or open **Settings > Calendars > Manage feeds** and choose a device calendar's export option.
 2. For a recurring local event, choose a single occurrence or the whole series. Emoji tags appear before exported event titles.

@@ -281,16 +281,26 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                     setPadding(12, 10, 12, 10)
                     gravity = android.view.Gravity.CENTER_VERTICAL
                 }
-                row.addView(TextView(row.context).apply {
-                    text = when (item) {
-                        is CalendarRow.Device -> "D"
-                        is CalendarRow.Feed -> "i"
-                        else -> "G"
-                    }
-                    textSize = 18f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(themeColor(context, if (enabled) androidx.appcompat.R.attr.colorAccent else R.attr.calendarTextDisabled))
-                    setPadding(0, 0, 12, 0)
+                val iconSize = (28 * resources.displayMetrics.density).toInt()
+                val icon = FrameLayout(row.context)
+                if (item is CalendarRow.Feed) {
+                    icon.addView(TextView(row.context).apply {
+                        text = "i"
+                        textSize = 18f
+                        gravity = android.view.Gravity.CENTER
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(themeColor(context, if (enabled) androidx.appcompat.R.attr.colorAccent else R.attr.calendarTextDisabled))
+                    }, FrameLayout.LayoutParams(iconSize, iconSize))
+                } else {
+                    icon.addView(ImageView(row.context).apply {
+                        setImageResource(if (item is CalendarRow.Device) R.drawable.calendar_device else R.drawable.calendar_google)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        alpha = if (enabled) 1f else 0.55f
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }, FrameLayout.LayoutParams(iconSize, iconSize))
+                }
+                row.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize).apply {
+                    marginEnd = (8 * resources.displayMetrics.density).toInt()
                 })
                 val col = LinearLayout(row.context).apply { orientation = LinearLayout.VERTICAL }
                 col.addView(TextView(row.context).apply {
@@ -339,6 +349,11 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         }
         box.addView(name)
         box.addView(url)
+        if (feed == null) box.addView(TextView(this).apply {
+            text = "Tip: Text yourself the link and copy it if your phone supports copying, or use a phone-to-text-field app. You can also type it once."
+            textSize = 12f
+            setTextColor(themeColor(context, R.attr.calendarTextSecondary))
+        })
         val builder = AlertDialog.Builder(this)
             .setTitle(if (feed == null) "Add calendar" else "Edit calendar")
             .setView(ScrollView(this).apply { addView(box) })

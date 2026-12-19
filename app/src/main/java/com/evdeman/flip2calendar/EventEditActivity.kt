@@ -111,6 +111,7 @@ class EventEditActivity : AppCompatActivity() {
     private lateinit var etCustomTag: EditText
     private lateinit var etCustomReminder: EditText
     private lateinit var softKeys: SoftKeyBar
+    private lateinit var exporter: IcsExportController
     private var tagChoices = emptyList<Pair<String, String>>()
     private var remindersLoaded = false
     private var initialReminderMinutes = emptyList<Int>()
@@ -140,6 +141,7 @@ class EventEditActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
+        exporter = IcsExportController(this) { localEventChanged() }
         setContentView(R.layout.activity_event_edit)
         installDpadFocusHighlight()
 
@@ -229,6 +231,7 @@ class EventEditActivity : AppCompatActivity() {
                     localOriginal = LocalCalendarStore.get(this).events().first { it.id == eventId }
                     occurrenceDate = LocalDate.parse(intent.getStringExtra(EXTRA_DATE))
                     showLocalReminders(localOriginal!!.reminders)
+                    findViewById<Button>(R.id.btnShare).visibility = View.VISIBLE
                 } catch (e: Exception) {
                     Toast.makeText(this, "Could not load local event: ${e.message}", Toast.LENGTH_LONG).show()
                     finish()
@@ -274,7 +277,7 @@ class EventEditActivity : AppCompatActivity() {
         }
 
         btnStartTime.setOnClickListener {
-            TimePickerDialog(this,
+            TimePickerDialog(this, R.style.CalendarTimePickerDialog,
                 { _, hour, minute ->
                     startHour = hour
                     startMinute = minute
@@ -289,7 +292,7 @@ class EventEditActivity : AppCompatActivity() {
         }
 
         btnEndTime.setOnClickListener {
-            TimePickerDialog(this,
+            TimePickerDialog(this, R.style.CalendarTimePickerDialog,
                 { _, hour, minute ->
                     endHour = hour
                     endMinute = minute
@@ -301,8 +304,64 @@ class EventEditActivity : AppCompatActivity() {
 
         btnSave.setOnClickListener { saveEvent() }
         btnDelete.setOnClickListener { confirmDelete() }
+        findViewById<Button>(R.id.btnShare).setOnClickListener { shareSavedLocalEvent() }
 
         loadCalendars()
+    }
+
+    private fun localEventChanged() {
+        setResult(RESULT_OK)
+        val date = occurrenceDate ?: return
+        try {
+            val current = LocalCalendarStore.get(this).events().firstOrNull { it.id == eventId }
+            if (current == null || localOccurrences(current, date, date).isEmpty()) finish()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not reload device event: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun shareSavedLocalEvent() {
+        val date = occurrenceDate
+        if (date == null) {
+            Toast.makeText(this, "No saved event to share", Toast.LENGTH_LONG).show()
+            return
+        }
+        val event = try {
+            val saved = LocalCalendarStore.get(this).events().firstOrNull { it.id == eventId }
+                ?: throw IllegalStateException("Event no longer exists")
+            check(localOccurrences(saved, date, date).isNotEmpty()) { "This occurrence no longer exists" }
+            saved
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not load saved event: ${e.message}", Toast.LENGTH_LONG).show()
+            return
+        }
+        val saved = CalendarEvent(event.title, "", "", event.allDay, "", null, false, date.toString(),
+            eventId = event.id, calendarId = event.calendarId, isRecurring = event.recurrence.isNotEmpty(),
+            location = event.location, description = event.description, tag = event.tag, source = CalendarSource.LOCAL)
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Share saved event")
+            .setItems(arrayOf("Export .ics", "Share text", "Export to Google")) { _, choice ->
+                when (choice) {
+                    0 -> exporter.event(event.id, date)
+                    1 -> {
+                        val format = java.time.format.DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+                        fun time(minutes: Int) = java.time.LocalTime.of(minutes / 60, minutes % 60).format(format)
+                        val text = buildString {
+                            appendLine(EmojiTags.title(event.title, event.tag))
+                            appendLine(date.toString())
+                            appendLine(if (event.allDay) "All day" else "${time(event.startMinutes)} – ${time(event.endMinutes)}")
+                            if (event.location.isNotEmpty()) appendLine(event.location)
+                            if (event.description.isNotEmpty()) appendLine(event.description)
+                        }
+                        try {
+                            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, text), "Share event"))
+                        } catch (e: android.content.ActivityNotFoundException) {
+                            Toast.makeText(this, "No app available to share", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    else -> GoogleExportFlow(this) { localEventChanged() }.event(saved)
+                }
+            }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
     }
 
     private fun setupTags(current: String) {
