@@ -39,7 +39,7 @@
         android:paddingStart="6dp"
         android:paddingEnd="6dp"
         android:paddingTop="2dp"
-        android:text="Select a calendar for options."
+        android:text="OK: expand Google or open options."
         android:textColor="?attr/calendarTextMuted"
         android:textSize="12sp" />
 

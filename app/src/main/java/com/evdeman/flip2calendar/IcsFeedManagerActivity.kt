@@ -18,6 +18,7 @@ import java.util.concurrent.Executors
 class IcsFeedManagerActivity : AppCompatActivity() {
     companion object {
         private val googleSettingsExecutor = Executors.newSingleThreadExecutor()
+        private const val GOOGLE_EXPANDED = "google_expanded"
     }
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -29,17 +30,20 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     private var googleCalendars: List<CalendarInfo> = emptyList()
     private var googleLoad: Job? = null
     private var rows: List<CalendarRow> = emptyList()
+    private var googleExpanded = false
 
     private sealed class CalendarRow {
         data class Device(val calendar: LocalCalendar) : CalendarRow()
         data class Feed(val feed: IcsFeed) : CalendarRow()
         object GoogleAccount : CalendarRow()
+        object GoogleAccountSettings : CalendarRow()
         data class Google(val calendar: CalendarInfo) : CalendarRow()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CalendarSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
+        googleExpanded = savedInstanceState?.getBoolean(GOOGLE_EXPANDED) ?: false
         exporter = IcsExportController(this)
         setContentView(R.layout.activity_ics_feeds)
         installDpadFocusHighlight()
@@ -55,7 +59,11 @@ class IcsFeedManagerActivity : AppCompatActivity() {
             when (val row = rows.getOrNull(position)) {
                 is CalendarRow.Device -> showLocalCalendarActions(row.calendar)
                 is CalendarRow.Feed -> showFeedActions(row.feed)
-                CalendarRow.GoogleAccount -> showGoogleActions()
+                CalendarRow.GoogleAccount -> {
+                    googleExpanded = !googleExpanded
+                    refreshList(position)
+                }
+                CalendarRow.GoogleAccountSettings -> showGoogleActions()
                 is CalendarRow.Google -> showGoogleCalendarActions(row.calendar)
                 null -> Unit
             }
@@ -66,6 +74,11 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         loadGoogleCalendars()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(GOOGLE_EXPANDED, googleExpanded)
+        super.onSaveInstanceState(outState)
     }
 
     private fun showAddMenu() {
@@ -142,8 +155,8 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                     status.text = "Loading Google calendars..."
                     googleCalendars = withContext(Dispatchers.IO) { google.calendars() }
                     refreshList()
-                    status.text = if (googleCalendars.isEmpty()) "No Google calendars found" else "Select a calendar for options."
-                } else status.text = "Select a calendar for options."
+                    status.text = if (googleCalendars.isEmpty()) "No Google calendars found" else "OK: expand Google or open options."
+                } else status.text = "OK: expand Google or open options."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -249,7 +262,9 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         }
         rows = devices.map { CalendarRow.Device(it) } +
             repository.feeds().map { CalendarRow.Feed(it) } +
-            listOf(CalendarRow.GoogleAccount) + googleCalendars.map { CalendarRow.Google(it) }
+            listOf(CalendarRow.GoogleAccount) +
+            if (googleExpanded) listOf(CalendarRow.GoogleAccountSettings) + googleCalendars.map { CalendarRow.Google(it) }
+            else emptyList()
         list.adapter = object : BaseAdapter() {
             override fun getCount() = rows.size
             override fun getItem(p: Int) = rows[p]
@@ -260,12 +275,14 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                     is CalendarRow.Feed -> item.feed.enabled
                     is CalendarRow.Google -> GoogleSettings.enabled(this@IcsFeedManagerActivity) && GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, item.calendar.id)
                     CalendarRow.GoogleAccount -> GoogleSettings.enabled(this@IcsFeedManagerActivity) && GoogleSettings.connected(this@IcsFeedManagerActivity)
+                    CalendarRow.GoogleAccountSettings -> true
                     is CalendarRow.Device -> true
                 }
                 val name = when (item) {
                     is CalendarRow.Device -> item.calendar.name
                     is CalendarRow.Feed -> item.feed.name
-                    CalendarRow.GoogleAccount -> "Google account"
+                    CalendarRow.GoogleAccount -> "${if (googleExpanded) "▾" else "▸"} Google account"
+                    CalendarRow.GoogleAccountSettings -> "Account settings"
                     is CalendarRow.Google -> item.calendar.name
                 }
                 val detail = when (item) {
@@ -273,12 +290,15 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                     is CalendarRow.Feed -> "iCal · ${hostOf(item.feed.url)} · ${if (enabled) "On" else "Off"}"
                     CalendarRow.GoogleAccount -> if (!GoogleSettings.connected(this@IcsFeedManagerActivity)) "Google · Not connected" else
                         "Google · ${if (GoogleSettings.enabled(this@IcsFeedManagerActivity)) "On" else "Off"}"
+                    CalendarRow.GoogleAccountSettings -> "Google · Setup and sync"
                     is CalendarRow.Google -> "Google calendar · ${if (GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, item.calendar.id)) "On" else "Off"}" +
                         if (!GoogleSettings.enabled(this@IcsFeedManagerActivity)) " (Google off)" else ""
                 }
                 val row = LinearLayout(this@IcsFeedManagerActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    setPadding(12, 10, 12, 10)
+                    val indent = if (item is CalendarRow.Google || item == CalendarRow.GoogleAccountSettings)
+                        (16 * resources.displayMetrics.density).toInt() else 0
+                    setPadding(12 + indent, 10, 12, 10)
                     gravity = android.view.Gravity.CENTER_VERTICAL
                 }
                 val iconSize = (28 * resources.displayMetrics.density).toInt()

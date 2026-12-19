@@ -117,7 +117,7 @@ Google's [limited-input device flow](https://developers.google.com/identity/prot
 
 Create and edit events in calendars where your account has write access. Google event reminders use event overrides or calendar defaults; Google calendar colors are retained when provided. Manage display visibility under **Settings > View > Google Calendar**.
 
-Under **Settings > Calendars > Manage feeds**, select **Google account** to turn Google sync on or off, open setup, or forget locally stored credentials. Select an individual Google calendar row to enable or disable it. Forgetting credentials does not revoke access in your Google account. The **Sync** button refreshes enabled Google calendars and iCal feeds; **Settings > Calendars > Auto-sync** schedules both. Android may delay background checks. Google caches a window from 30 days ago to 60 days ahead; other dates are fetched when viewed.
+Under **Settings > Calendars > Manage feeds**, select **Google account** to expand its rows. Select **Account settings** to turn Google sync on or off, open setup, or forget locally stored credentials; select an individual Google calendar row to enable or disable it. Select **Google account** again to collapse the group. Forgetting credentials does not revoke access in your Google account. The **Sync** button refreshes enabled Google calendars and iCal feeds; **Settings > Calendars > Auto-sync** schedules both. Android may delay background checks. Google caches a window from 30 days ago to 60 days ahead; other dates are fetched when viewed.
 
 ### Device calendars
 
