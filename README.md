@@ -93,6 +93,8 @@ Use an iCal subscription URL from your calendar provider; no Google account or G
 3. Select the iCal row for on/off and edit/delete actions, or **Sync** to refresh enabled feeds.
 4. Set the background refresh interval between 15 minutes and 24 hours, or turn automatic checks off.
 
+![iCal setup: open Manage feeds, choose Add and iCal feed, then enter the URL and save](docs/images/guide-ical.png)
+
 To make a long URL easier to enter, text it to your phone and copy it if your phone supports copying, or use a smartphone-to-text-field app supported by your phone. You can also type the link as you only have to do it once.
 
 `http://`, `https://`, `webcal://`, and `webcals://` URLs are supported; `webcal` and `webcals` are normalized to HTTPS. Feed status reports invalid URLs, network/HTTP errors, invalid responses, and parsing failures. Cached events remain available after a failed refresh, and the next scheduled check retries it.
@@ -103,7 +105,11 @@ Feeds are **read-only**: changes made on the phone do not write back to the prov
 
 ### Google Calendar
 
-Google is optional; the app communicates with the Calendar REST API without Google Play Services. To connect an account, open **Settings > Calendars > Google > Google setup** and follow the setup flow. For credentials and authorization details, see:
+Google is optional; the app communicates with the Calendar REST API without Google Play Services. To connect an account, open **Settings > Calendars > Google > Google setup** and follow the setup flow.
+
+![Google setup: open Google settings, choose setup, and save credentials before browser sign-in](docs/images/guide-google.png)
+
+For credentials and authorization details, see:
 
 - [Google OAuth setup](https://github.com/jevdemon/flip2calendar/blob/main/README.md#google-oauth-setup-required)
 - [How OAuth works on AOSP](https://github.com/jevdemon/flip2calendar#how-oauth-works-on-aosp)
@@ -123,6 +129,8 @@ Under **Settings > Calendars > Manage feeds**, select **Google account** to expa
 The built-in Device calendar works offline, without an account. Open **Settings > Calendars > Manage feeds** and choose **Add > Device calendar** to create one; select a device calendar row to rename or export it, or delete an added calendar and its events.
 
 Use **+New**, choose a device calendar, enter event details, and press **Save**. Local events support reminders, emoji tags, and weekly, monthly, or yearly recurrence. A single recurring occurrence can be edited or deleted without changing the others. Timed device events use floating local time.
+
+![Create a device event: press New, enter details, and press Save](docs/images/guide-local-events.png)
 
 Device calendars live in the app on this phone: they do not automatically sync. **Uninstalling or clearing app data can remove them.** Export important events before doing either. A live subscription link for a device calendar is not included.
 
@@ -179,6 +187,8 @@ iCal subscriptions are read-only, so flipcal2 cannot directly write new events b
 1. Open **Settings > Import / Export**.
 2. Choose **Import from file** and select an `.ics` file with the device's file manager, or choose **Receive via LocalSend** and keep the receive screen open for the transfer.
 3. Pick a device calendar and confirm the import.
+
+![Receive via LocalSend: open Import / Export, select Receive via LocalSend and a device calendar, then accept the sender and confirm the import](docs/images/guide-localsend.png)
 
 Imports create local copies; importing the same file twice creates duplicates. Unsupported recurrence rules, multi-day events, and other unsupported timing details are rejected rather than silently converted. LocalSend devices must be on the same local network; accept transfers only from devices you trust.
 
