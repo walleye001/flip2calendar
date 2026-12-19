@@ -100,7 +100,11 @@ internal object GoogleExport {
     }
 }
 
-internal class GoogleExportFlow(private val activity: AppCompatActivity, private val changed: () -> Unit = {}) {
+internal class GoogleExportFlow(
+    private val activity: AppCompatActivity,
+    private val repository: GoogleCalendarRepository = GoogleCalendarRepository(activity),
+    private val changed: () -> Unit = {}
+) {
     fun event(event: CalendarEvent) {
         try {
             if (event.source == CalendarSource.LOCAL) {
@@ -111,12 +115,12 @@ internal class GoogleExportFlow(private val activity: AppCompatActivity, private
                         .setItems(arrayOf("This occurrence", "Entire series")) { _, choice ->
                             try {
                                 val occurrence = if (choice == 0) LocalDate.parse(event.dateKey) else null
-                                prepare(listOf(GoogleExport.local(local, occurrence)))
+                                prepareLocal(listOf(ExportedLocalEvent(local, occurrence)))
                             } catch (e: Exception) {
                                 notify("Could not prepare event: ${e.message}")
                             }
                         }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
-                } else prepare(listOf(GoogleExport.local(local, null)))
+                } else prepareLocal(listOf(ExportedLocalEvent(local, null)))
             } else {
                 AlertDialog.Builder(activity).setTitle("Copy event?")
                     .setMessage(if (event.isRecurring)
@@ -169,20 +173,24 @@ internal class GoogleExportFlow(private val activity: AppCompatActivity, private
 
     private fun prepareLocalSelection(events: List<LocalEvent>, firstOnly: Boolean) {
         try {
-            val payloads = events.map { event ->
+            val selections = events.map { event ->
                 val occurrence = if (firstOnly && event.recurrence.isNotEmpty()) {
                     localOccurrences(event, event.date, event.date.plusYears(100)).firstOrNull()
                         ?: throw IllegalStateException("No occurrence found for ${event.title}")
                 } else null
-                GoogleExport.local(event, occurrence)
+                ExportedLocalEvent(event, occurrence)
             }
-            prepare(payloads)
+            prepareLocal(selections)
         } catch (e: Exception) {
             notify("Could not prepare events: ${e.message}")
         }
     }
 
-    private fun prepare(payloads: List<JSONObject>) {
+    private fun prepareLocal(selections: List<ExportedLocalEvent>) {
+        prepare(selections.map { GoogleExport.local(it.event, it.occurrence) }, selections)
+    }
+
+    private fun prepare(payloads: List<JSONObject>, originals: List<ExportedLocalEvent> = emptyList()) {
         if (!GoogleSettings.enabled(activity) || !GoogleSettings.connected(activity)) {
             notify("Turn on Google and sign in first")
             return
@@ -190,7 +198,7 @@ internal class GoogleExportFlow(private val activity: AppCompatActivity, private
         activity.lifecycleScope.launch {
             try {
                 val calendars = withContext(Dispatchers.IO) {
-                    GoogleCalendarRepository(activity).calendars().filter {
+                    repository.calendars().filter {
                         !it.isReadOnly && GoogleSettings.calendarEnabled(activity, it.id)
                     }
                 }
@@ -200,7 +208,7 @@ internal class GoogleExportFlow(private val activity: AppCompatActivity, private
                 }
                 AlertDialog.Builder(activity).setTitle("Copy to Google")
                     .setItems(calendars.map { it.name }.toTypedArray()) { _, index ->
-                        confirm(calendars[index], payloads)
+                        confirm(calendars[index], payloads, originals)
                     }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
             } catch (e: CancellationException) {
                 throw e
@@ -210,19 +218,19 @@ internal class GoogleExportFlow(private val activity: AppCompatActivity, private
         }
     }
 
-    private fun confirm(calendar: CalendarInfo, payloads: List<JSONObject>) {
+    private fun confirm(calendar: CalendarInfo, payloads: List<JSONObject>, originals: List<ExportedLocalEvent>) {
         AlertDialog.Builder(activity).setTitle("Copy to ${calendar.name}?")
-            .setMessage("Copy ${payloads.size} event(s)? Original events will be kept.")
-            .setPositiveButton("Copy") { _, _ -> send(calendar, payloads) }
+            .setMessage(if (originals.isEmpty()) "Copy ${payloads.size} event(s)? Originals will be kept."
+                else "Copy ${payloads.size} event(s)? You can choose whether to remove device originals afterward.")
+            .setPositiveButton("Copy") { _, _ -> send(calendar, payloads, originals) }
             .setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
     }
 
-    private fun send(calendar: CalendarInfo, payloads: List<JSONObject>) {
+    private fun send(calendar: CalendarInfo, payloads: List<JSONObject>, originals: List<ExportedLocalEvent>) {
         activity.lifecycleScope.launch {
             var copied = 0
             try {
                 withContext(Dispatchers.IO) {
-                    val repository = GoogleCalendarRepository(activity)
                     for (payload in payloads) {
                         repository.request("https://www.googleapis.com/calendar/v3/calendars/${Uri.encode(calendar.id)}/events", payload)
                         copied++
@@ -230,17 +238,24 @@ internal class GoogleExportFlow(private val activity: AppCompatActivity, private
                 }
                 changed()
                 val reminderError = try {
-                    withContext(Dispatchers.IO) { GoogleReminders.reschedule(activity) }
+                    withContext(Dispatchers.IO) { GoogleReminders.reschedule(activity, repository) }
                     null
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     e.message ?: "Unknown error"
                 }
-                AlertDialog.Builder(activity).setTitle("Copied to Google")
-                    .setMessage(if (reminderError == null) "$copied event(s) copied. Originals were kept."
-                        else "$copied event(s) copied; originals were kept. Reminder sync failed: $reminderError")
-                    .setPositiveButton("OK", null).create().showWithDpadFocusHighlight()
+                val reminderMessage = if (reminderError == null) "" else "\nReminder sync failed: $reminderError"
+                if (originals.isEmpty()) {
+                    AlertDialog.Builder(activity).setTitle("Copied to Google")
+                        .setMessage("$copied event(s) copied. Originals were kept.$reminderMessage")
+                        .setPositiveButton("OK", null).create().showWithDpadFocusHighlight()
+                } else {
+                    AlertDialog.Builder(activity).setTitle("Remove device originals?")
+                        .setMessage("$copied event(s) accepted by Google. Check Google before deleting device originals. A copied series will be deleted in full; a copied occurrence removes only that date.$reminderMessage")
+                        .setPositiveButton("Delete") { _, _ -> deleteOriginals(originals) }
+                        .setNegativeButton("Keep", null).create().showWithDpadFocusHighlight()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -249,6 +264,22 @@ internal class GoogleExportFlow(private val activity: AppCompatActivity, private
                     .setMessage("$copied of ${payloads.size} confirmed. Check Google before retrying; the last event may have been copied. Originals were kept.\n\n${e.message}")
                     .setPositiveButton("OK", null).create().showWithDpadFocusHighlight()
             }
+        }
+    }
+
+    private fun deleteOriginals(originals: List<ExportedLocalEvent>) {
+        try {
+            LocalCalendarStore.get(activity).deleteExportedSelections(originals)
+        } catch (e: Exception) {
+            notify("Nothing deleted: ${e.message}")
+            return
+        }
+        changed()
+        try {
+            LocalReminders.enqueue(activity)
+            notify("Device originals removed")
+        } catch (e: Exception) {
+            notify("Originals removed, but local reminders could not be updated: ${e.message}")
         }
     }
 

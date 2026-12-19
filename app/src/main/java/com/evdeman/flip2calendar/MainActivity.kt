@@ -370,7 +370,7 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, authUrl))
         } catch (e: ActivityNotFoundException) {
-            showGoogleSignInError("No browser is available. Install or enable a browser, then retry Google setup in Settings.")
+            showGoogleSignInError("No browser is available. Enable or install one, then retry Google setup. After sign-in you may disable it; you may need it again to reconnect.")
         } catch (e: SecurityException) {
             showGoogleSignInError("Android blocked the browser from opening. Check your device settings, then retry Google setup.")
         }
@@ -928,7 +928,10 @@ class MainActivity : AppCompatActivity() {
                             } catch (e: android.content.ActivityNotFoundException) {
                                 Toast.makeText(this, "No app available to share", Toast.LENGTH_LONG).show()
                             }
-                        } else GoogleExportFlow(this) { fetchCalendarEvents() }.event(event)
+                        } else GoogleExportFlow(this) {
+                            loadLocalEvents()
+                            fetchCalendarEvents()
+                        }.event(event)
                     }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
             }
             .setNegativeButton("Close") { d, _ -> d.dismiss() }

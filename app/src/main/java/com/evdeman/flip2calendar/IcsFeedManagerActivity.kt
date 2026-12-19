@@ -26,6 +26,16 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var exporter: IcsExportController
     private lateinit var softKeys: SoftKeyBar
+    private var googleCalendars: List<CalendarInfo> = emptyList()
+    private var googleLoad: Job? = null
+    private var rows: List<CalendarRow> = emptyList()
+
+    private sealed class CalendarRow {
+        data class Device(val calendar: LocalCalendar) : CalendarRow()
+        data class Feed(val feed: IcsFeed) : CalendarRow()
+        object GoogleAccount : CalendarRow()
+        data class Google(val calendar: CalendarInfo) : CalendarRow()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CalendarSettings.applyTheme(this)
@@ -39,50 +49,70 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         softKeys = SoftKeyBar(this)
         softKeys.set("Back", { finish() }, "Add", { findViewById<Button>(R.id.btnAddFeed).performClick() })
 
-        findViewById<Button>(R.id.btnConfigureGoogleFromFeeds).setOnClickListener { showGoogleActions() }
-        findViewById<Button>(R.id.btnAddFeed).setOnClickListener { showFeedDialog(null) }
-        findViewById<Button>(R.id.btnEditFeed).setOnClickListener {
-            val feed = repository.feeds().getOrNull(list.selectedItemPosition)
-            if (feed == null) status.text = "Select a calendar first" else showFeedDialog(feed)
-        }
+        findViewById<Button>(R.id.btnAddFeed).setOnClickListener { showAddMenu() }
         findViewById<Button>(R.id.btnRefreshFeeds).setOnClickListener { refreshAll() }
-        findViewById<Button>(R.id.btnLocalCalendars).setOnClickListener { showLocalCalendars() }
-
-        // Apple-style: tapping / pressing OK toggles visibility; all enabled feeds merge into one view
         list.setOnItemClickListener { _, _, position, _ ->
-            val feeds = repository.feeds()
-            val feed = feeds.getOrNull(position) ?: return@setOnItemClickListener
-            repository.save(feeds.map { if (it.id == feed.id) it.copy(enabled = !it.enabled) else it })
-            IcsFeedRefreshService.updateSchedule(this)
-            refreshList(position)
-            setResult(RESULT_OK)
-        }
-        list.setOnItemLongClickListener { _, _, position, _ ->
-            repository.feeds().getOrNull(position)?.let { showFeedDialog(it) }
-            true
+            when (val row = rows.getOrNull(position)) {
+                is CalendarRow.Device -> showLocalCalendarActions(row.calendar)
+                is CalendarRow.Feed -> showFeedActions(row.feed)
+                CalendarRow.GoogleAccount -> showGoogleActions()
+                is CalendarRow.Google -> showGoogleCalendarActions(row.calendar)
+                null -> Unit
+            }
         }
         refreshList(0)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadGoogleCalendars()
+    }
+
+    private fun showAddMenu() {
+        AlertDialog.Builder(this).setTitle("Add calendar")
+            .setItems(arrayOf("iCal feed", "Device calendar", "Google setup")) { _, index ->
+                when (index) {
+                    0 -> showFeedDialog(null)
+                    1 -> editLocalCalendar(null)
+                    2 -> SetupActivity.start(this)
+                }
+            }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
+    }
+
+    private fun showFeedActions(feed: IcsFeed) {
+        AlertDialog.Builder(this).setTitle(feed.name)
+            .setItems(arrayOf(if (feed.enabled) "Turn off" else "Turn on", "Edit / delete")) { _, index ->
+                if (index == 0) {
+                    repository.save(repository.feeds().map {
+                        if (it.id == feed.id) it.copy(enabled = !it.enabled) else it
+                    })
+                    IcsFeedRefreshService.updateSchedule(this)
+                    refreshList()
+                    setResult(RESULT_OK)
+                } else showFeedDialog(feed)
+            }.setNegativeButton("Back", null).create().showWithDpadFocusHighlight()
     }
 
     private fun showGoogleActions() {
         val enabled = GoogleSettings.enabled(this)
         val actions = arrayOf(if (enabled) "Turn Google off" else "Turn Google on",
-            "Google calendars", "Google setup", "Forget credentials")
-        AlertDialog.Builder(this).setTitle("Google")
+            "Google setup", "Forget credentials")
+        AlertDialog.Builder(this).setTitle("Google account")
             .setItems(actions) { _, selected ->
                 when (selected) {
                     0 -> {
                         GoogleSettings.setEnabled(this, !enabled)
                         googleSettingsChanged()
+                        loadGoogleCalendars()
                     }
-                    1 -> showGoogleCalendars()
-                    2 -> SetupActivity.start(this)
-                    3 -> AlertDialog.Builder(this).setTitle("Forget Google credentials?")
+                    1 -> SetupActivity.start(this)
+                    2 -> AlertDialog.Builder(this).setTitle("Forget Google credentials?")
                         .setMessage("Remove credentials from this phone? Google account access must be revoked separately.")
                         .setPositiveButton("Forget") { _, _ ->
                             try {
                                 GoogleSettings.forget(this)
                                 googleSettingsChanged()
+                                loadGoogleCalendars()
                             } catch (e: java.io.IOException) {
                                 status.text = "Could not forget Google credentials: ${e.message}"
                             }
@@ -91,34 +121,29 @@ class IcsFeedManagerActivity : AppCompatActivity() {
             }.setNegativeButton("Close", null).create().showWithDpadFocusHighlight()
     }
 
-    private fun showGoogleCalendars() {
-        if (!GoogleSettings.connected(this)) {
-            Toast.makeText(this, "Set up Google and sign in first", Toast.LENGTH_LONG).show()
-            return
-        }
-        scope.launch {
-            status.text = "Loading Google calendars..."
+    private fun showGoogleCalendarActions(calendar: CalendarInfo) {
+        val enabled = GoogleSettings.calendarEnabled(this, calendar.id)
+        AlertDialog.Builder(this).setTitle(calendar.name)
+            .setItems(arrayOf(if (enabled) "Turn calendar off" else "Turn calendar on")) { _, _ ->
+                GoogleSettings.setCalendarEnabled(this, calendar.id, !enabled)
+                refreshList()
+                googleSettingsChanged(calendar.id)
+            }.setNegativeButton("Back", null).create().showWithDpadFocusHighlight()
+    }
+
+    private fun loadGoogleCalendars() {
+        googleLoad?.cancel()
+        googleLoad = scope.launch {
             try {
-                val calendars = withContext(Dispatchers.IO) {
-                    val google = GoogleCalendarRepository(this@IcsFeedManagerActivity)
-                    if (GoogleSettings.enabled(this@IcsFeedManagerActivity)) google.calendars()
-                    else google.cachedCalendars()
-                }
-                status.text = if (calendars.isEmpty() && !GoogleSettings.enabled(this@IcsFeedManagerActivity))
-                    "Turn Google on to load calendars"
-                else if (calendars.isEmpty()) "No Google calendars" else "Select a Google calendar"
-                if (calendars.isNotEmpty()) {
-                    AlertDialog.Builder(this@IcsFeedManagerActivity).setTitle("Google calendars")
-                        .setItems(calendars.map {
-                            "${if (GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, it.id)) "☑" else "☐"} ${it.name}"
-                        }.toTypedArray()) { _, index ->
-                            val calendar = calendars[index]
-                            GoogleSettings.setCalendarEnabled(this@IcsFeedManagerActivity, calendar.id,
-                                !GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, calendar.id))
-                            googleSettingsChanged(calendar.id)
-                        }.setNegativeButton("Back") { _, _ -> showGoogleActions() }
-                        .create().showWithDpadFocusHighlight()
-                }
+                val google = GoogleCalendarRepository(this@IcsFeedManagerActivity)
+                googleCalendars = if (GoogleSettings.connected(this@IcsFeedManagerActivity)) google.cachedCalendars() else emptyList()
+                refreshList()
+                if (GoogleSettings.enabled(this@IcsFeedManagerActivity) && GoogleSettings.connected(this@IcsFeedManagerActivity)) {
+                    status.text = "Loading Google calendars..."
+                    googleCalendars = withContext(Dispatchers.IO) { google.calendars() }
+                    refreshList()
+                    status.text = if (googleCalendars.isEmpty()) "No Google calendars found" else "Select a calendar for options."
+                } else status.text = "Select a calendar for options."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -155,21 +180,6 @@ class IcsFeedManagerActivity : AppCompatActivity() {
         }
     }
 
-    private fun showLocalCalendars() {
-        val calendars = try {
-            LocalCalendarStore.get(this).calendars()
-        } catch (e: Exception) {
-            Toast.makeText(this, "Could not load device calendars: ${e.message}", Toast.LENGTH_LONG).show()
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Device calendars")
-            .setItems(calendars.map { it.name }.toTypedArray()) { _, index -> showLocalCalendarActions(calendars[index]) }
-            .setPositiveButton("Add") { _, _ -> editLocalCalendar(null) }
-            .setNegativeButton("Close", null)
-            .create().showWithDpadFocusHighlight()
-    }
-
     private fun showLocalCalendarActions(calendar: LocalCalendar) {
         val actions = if (calendar.id == LocalCalendarStore.DEFAULT_ID) arrayOf("Rename", "Export .ics", "Export to Google")
             else arrayOf("Rename", "Export .ics", "Export to Google", "Delete")
@@ -186,13 +196,13 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                                 LocalCalendarStore.get(this).deleteCalendar(calendar.id)
                                 LocalReminders.enqueue(this)
                                 setResult(RESULT_OK)
-                                showLocalCalendars()
+                                refreshList()
                             } catch (e: Exception) {
                                 Toast.makeText(this, "Could not delete calendar: ${e.message}", Toast.LENGTH_LONG).show()
                             }
                         }.setNegativeButton("Cancel", null).create().showWithDpadFocusHighlight()
                 }
-            }.setNegativeButton("Back") { _, _ -> showLocalCalendars() }
+            }.setNegativeButton("Back", null)
             .create().showWithDpadFocusHighlight()
     }
 
@@ -218,7 +228,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                     LocalReminders.enqueue(this)
                     setResult(RESULT_OK)
                     dialog.dismiss()
-                    showLocalCalendars()
+                    refreshList()
                 } catch (e: Exception) {
                     Toast.makeText(this, "Could not save calendar: ${e.message}", Toast.LENGTH_LONG).show()
                 }
@@ -230,35 +240,69 @@ class IcsFeedManagerActivity : AppCompatActivity() {
     private fun hostOf(url: String) = Uri.parse(url).host ?: url
 
     private fun refreshList(select: Int = list.selectedItemPosition) {
-        val feeds = repository.feeds()
+        val devices = try {
+            LocalCalendarStore.get(this).calendars()
+        } catch (e: Exception) {
+            status.text = "Could not load device calendars: ${e.message}"
+            Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
+            emptyList()
+        }
+        rows = devices.map { CalendarRow.Device(it) } +
+            repository.feeds().map { CalendarRow.Feed(it) } +
+            listOf(CalendarRow.GoogleAccount) + googleCalendars.map { CalendarRow.Google(it) }
         list.adapter = object : BaseAdapter() {
-            override fun getCount() = feeds.size
-            override fun getItem(p: Int) = feeds[p]
+            override fun getCount() = rows.size
+            override fun getItem(p: Int) = rows[p]
             override fun getItemId(p: Int) = p.toLong()
             override fun getView(p: Int, convertView: View?, parent: ViewGroup): View {
-                val feed = feeds[p]
+                val item = rows[p]
+                val enabled = when (item) {
+                    is CalendarRow.Feed -> item.feed.enabled
+                    is CalendarRow.Google -> GoogleSettings.enabled(this@IcsFeedManagerActivity) && GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, item.calendar.id)
+                    CalendarRow.GoogleAccount -> GoogleSettings.enabled(this@IcsFeedManagerActivity) && GoogleSettings.connected(this@IcsFeedManagerActivity)
+                    is CalendarRow.Device -> true
+                }
+                val name = when (item) {
+                    is CalendarRow.Device -> item.calendar.name
+                    is CalendarRow.Feed -> item.feed.name
+                    CalendarRow.GoogleAccount -> "Google account"
+                    is CalendarRow.Google -> item.calendar.name
+                }
+                val detail = when (item) {
+                    is CalendarRow.Device -> "Device calendar"
+                    is CalendarRow.Feed -> "iCal · ${hostOf(item.feed.url)} · ${if (enabled) "On" else "Off"}"
+                    CalendarRow.GoogleAccount -> if (!GoogleSettings.connected(this@IcsFeedManagerActivity)) "Google · Not connected" else
+                        "Google · ${if (GoogleSettings.enabled(this@IcsFeedManagerActivity)) "On" else "Off"}"
+                    is CalendarRow.Google -> "Google calendar · ${if (GoogleSettings.calendarEnabled(this@IcsFeedManagerActivity, item.calendar.id)) "On" else "Off"}" +
+                        if (!GoogleSettings.enabled(this@IcsFeedManagerActivity)) " (Google off)" else ""
+                }
                 val row = LinearLayout(this@IcsFeedManagerActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(12, 10, 12, 10)
                     gravity = android.view.Gravity.CENTER_VERTICAL
                 }
                 row.addView(TextView(row.context).apply {
-                    text = if (feed.enabled) "☑" else "☐"
-                    textSize = 22f
-                    setTextColor(themeColor(context, if (feed.enabled) androidx.appcompat.R.attr.colorAccent else R.attr.calendarTextDisabled))
+                    text = when (item) {
+                        is CalendarRow.Device -> "D"
+                        is CalendarRow.Feed -> "i"
+                        else -> "G"
+                    }
+                    textSize = 18f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(themeColor(context, if (enabled) androidx.appcompat.R.attr.colorAccent else R.attr.calendarTextDisabled))
                     setPadding(0, 0, 12, 0)
                 })
                 val col = LinearLayout(row.context).apply { orientation = LinearLayout.VERTICAL }
                 col.addView(TextView(row.context).apply {
-                    text = feed.name
+                    text = name
                     textSize = 16f
                     typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(themeColor(context, if (feed.enabled) R.attr.calendarTextPrimary else R.attr.calendarTextDisabled))
+                    setTextColor(themeColor(context, if (enabled) R.attr.calendarTextPrimary else R.attr.calendarTextDisabled))
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 })
                 col.addView(TextView(row.context).apply {
-                    text = hostOf(feed.url)
+                    text = detail
                     textSize = 12f
                     setTextColor(themeColor(context, R.attr.calendarTextMuted))
                     maxLines = 1
@@ -268,8 +312,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 return row
             }
         }
-        if (feeds.isEmpty()) status.text = "No feeds. Choose Add."
-        if (feeds.isNotEmpty()) list.setSelection(select.coerceIn(0, feeds.size - 1))
+        if (rows.isNotEmpty()) list.setSelection(select.coerceIn(0, rows.size - 1))
     }
 
     // Add (feed == null) or edit/remove an existing feed; URL is shown in full and wraps.
@@ -337,7 +380,7 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 repository.save(if (old == null) feeds + updated else feeds.map { if (it.id == old.id) updated else it })
                 IcsFeedRefreshService.updateSchedule(this@IcsFeedManagerActivity)
                 status.text = if (old == null) "Calendar added" else "Saved"
-                refreshList(if (old == null) feeds.size else list.selectedItemPosition)
+                refreshList()
                 setResult(RESULT_OK)
             } catch (e: Exception) {
                 status.text = "Failed: ${e.message}"
@@ -373,6 +416,13 @@ class IcsFeedManagerActivity : AppCompatActivity() {
                 googleFailure != null -> "Google sync failed: $googleFailure"
                 failures > 0 -> "$failures feeds failed; cached kept"
                 else -> "All synced"
+            }
+            try {
+                googleCalendars = if (GoogleSettings.connected(this@IcsFeedManagerActivity))
+                    GoogleCalendarRepository(this@IcsFeedManagerActivity).cachedCalendars() else emptyList()
+                refreshList()
+            } catch (e: Exception) {
+                status.text = "${status.text}; Google calendar list failed: ${e.message}"
             }
             setResult(RESULT_OK)
         }

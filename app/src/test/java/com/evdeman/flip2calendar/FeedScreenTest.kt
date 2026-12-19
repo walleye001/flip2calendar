@@ -3,6 +3,9 @@ package com.evdeman.flip2calendar
 import android.content.Context
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,14 +22,57 @@ import org.robolectric.shadows.ShadowDialog
 @Config(sdk = [29], qualifiers = "w240dp-h320dp")
 class FeedScreenTest {
     @Test
-    fun googleMenuCanDisableTheAccount() {
+    fun unifiedRowsExposeTypeSpecificActions() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit().clear()
+            .putString(MainActivity.KEY_ACCESS_TOKEN, "test").commit()
+        GoogleSettings.setEnabled(context, false)
+        context.getSharedPreferences("google_calendar_cache", Context.MODE_PRIVATE).edit()
+            .putString("calendars", """[{"id":"g","summary":"Work","accessRole":"owner"}]""").commit()
+        val repository = IcsFeedRepository(context)
+        repository.save(listOf(IcsFeed("feed", "Family", "https://example.com/feed")))
+        val controller = Robolectric.buildActivity(IcsFeedManagerActivity::class.java).setup()
+        val activity = controller.get()
+        val list = activity.findViewById<ListView>(R.id.lvFeeds)
+        assertEquals(4, list.adapter.count)
+        fun detail(position: Int): String {
+            val row = list.adapter.getView(position, null, list) as LinearLayout
+            return ((row.getChildAt(1) as LinearLayout).getChildAt(1) as TextView).text.toString()
+        }
+        assertTrue(detail(0).contains("Device"))
+        assertTrue(detail(1).contains("iCal"))
+        assertTrue(detail(2).contains("Google"))
+        assertTrue(detail(3).contains("Google calendar"))
+
+        list.performItemClick(list.adapter.getView(1, null, list), 1, 1)
+        var dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.listView.performItemClick(dialog.listView.getChildAt(0), 0, 0)
+        assertFalse(repository.feeds().single().enabled)
+
+        list.performItemClick(list.adapter.getView(3, null, list), 3, 3)
+        dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.listView.performItemClick(dialog.listView.getChildAt(0), 0, 0)
+        assertFalse(GoogleSettings.calendarEnabled(context, "g"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun accountAndAddActionsRemainAccessible() {
         val context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences(IcsFeedRepository.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
         val controller = Robolectric.buildActivity(IcsFeedManagerActivity::class.java).setup()
-        controller.get().findViewById<Button>(R.id.btnConfigureGoogleFromFeeds).performClick()
-        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val activity = controller.get()
+        val list = activity.findViewById<ListView>(R.id.lvFeeds)
+        list.performItemClick(list.adapter.getView(1, null, list), 1, 1)
+        var dialog = ShadowDialog.getLatestDialog() as AlertDialog
         dialog.listView.performItemClick(dialog.listView.getChildAt(0), 0, 0)
         assertFalse(GoogleSettings.enabled(context))
+
+        activity.findViewById<Button>(R.id.btnAddFeed).performClick()
+        dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(3, dialog.listView.count)
+        dialog.dismiss()
         controller.pause().stop().destroy()
     }
 
@@ -41,13 +87,13 @@ class FeedScreenTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, width, height)
-        for (id in listOf(R.id.btnAddFeed, R.id.btnEditFeed, R.id.btnRefreshFeeds, R.id.btnConfigureGoogleFromFeeds, R.id.btnLocalCalendars)) {
+        for (id in listOf(R.id.btnAddFeed, R.id.btnRefreshFeeds)) {
             val button = activity.findViewById<Button>(id)
             assertTrue("${button.text} does not fit horizontally",
                 button.paint.measureText(button.text.toString()) <= button.width - button.compoundPaddingLeft - button.compoundPaddingRight)
-            if (id == R.id.btnLocalCalendars) assertTrue(button.height >= (48 * density).toInt())
             for (line in 0 until button.layout.lineCount) assertEquals(0, button.layout.getEllipsisCount(line))
         }
+        assertTrue(activity.findViewById<ListView>(R.id.lvFeeds).height > (100 * density).toInt())
         controller.pause().stop().destroy()
     }
 }

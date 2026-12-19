@@ -83,8 +83,8 @@ The View menu also groups agenda options and independent Google and iCal visibil
 Use an iCal subscription URL from your calendar provider; no Google account or Google services are needed.
 
 1. Open **Settings > Calendars > Manage feeds**.
-2. Choose **Add**, enter the feed URL and, optionally, a name.
-3. Select a feed to enable or disable it; use **Edit** to change or remove it, or **Sync** to refresh enabled feeds.
+2. Choose **Add > iCal feed**, enter the feed URL and, optionally, a name.
+3. Select the iCal row for on/off and edit/delete actions, or **Sync** to refresh enabled feeds.
 4. Set the background refresh interval between 15 minutes and 24 hours, or turn automatic checks off.
 
 `http://`, `https://`, `webcal://`, and `webcals://` URLs are supported; `webcal` and `webcals` are normalized to HTTPS. Feed status reports invalid URLs, network/HTTP errors, invalid responses, and parsing failures. Cached events remain available after a failed refresh, and the next scheduled check retries it.
@@ -107,15 +107,17 @@ Google is optional; the app communicates with the Calendar REST API without Goog
 - [Google OAuth setup](https://github.com/jevdemon/flip2calendar/blob/main/README.md#google-oauth-setup-required)
 - [How OAuth works on AOSP](https://github.com/jevdemon/flip2calendar#how-oauth-works-on-aosp)
 
-Saving credentials opens a browser for Google sign-in. If no browser is available, install or enable one, then return to **Google setup** and save the credentials again. Do not clear app data or uninstall to retry; that can remove local events.
+Saving credentials opens a browser for Google sign-in. If no browser is available, install or enable one, then return to **Google setup** and save the credentials again. Once connected, routine synchronization and token refresh do not require a browser; if your phone permits it, you can disable the browser afterward and re-enable it if Google asks you to sign in again. Do not clear app data or uninstall to retry; that can remove local events.
+
+Google's [limited-input device flow](https://developers.google.com/identity/protocols/oauth2/limited-input-device#allowedscopes) does not include Calendar scopes, so a browser-free device-code sign-in is not available for this integration. The app does not install or disable a browser for you. The existing Google setup uses a web OAuth client and localhost redirect; it has not been verified on every device or account and may require different credentials or future changes to meet Google's current Android guidance.
 
 Create and edit events in calendars where your account has write access. Google event reminders use event overrides or calendar defaults; Google calendar colors are retained when provided. Manage display visibility under **Settings > View > Google Calendar**.
 
-Under **Settings > Calendars > Manage feeds > Google**, turn Google sync on or off, enable individual Google calendars, open setup, or forget locally stored credentials. Forgetting credentials does not revoke access in your Google account. The **Sync** button refreshes enabled Google calendars and iCal feeds; **Settings > Calendars > Auto-sync** schedules both. Android may delay background checks. Google caches a window from 30 days ago to 60 days ahead; other dates are fetched when viewed.
+Under **Settings > Calendars > Manage feeds**, select **Google account** to turn Google sync on or off, open setup, or forget locally stored credentials. Select an individual Google calendar row to enable or disable it. Forgetting credentials does not revoke access in your Google account. The **Sync** button refreshes enabled Google calendars and iCal feeds; **Settings > Calendars > Auto-sync** schedules both. Android may delay background checks. Google caches a window from 30 days ago to 60 days ahead; other dates are fetched when viewed.
 
 ### Device calendars
 
-The built-in Device calendar works offline, without an account. Open **Settings > Calendars > Manage feeds > Device calendars** to add or rename calendars, export one, or delete an added calendar and its events.
+The built-in Device calendar works offline, without an account. Open **Settings > Calendars > Manage feeds** and choose **Add > Device calendar** to create one; select a device calendar row to rename or export it, or delete an added calendar and its events.
 
 Use **+New**, choose a device calendar, enter event details, and press **Save**. Local events support reminders, emoji tags, and weekly, monthly, or yearly recurrence. A single recurring occurrence can be edited or deleted without changing the others. Timed device events use floating local time.
 
@@ -154,9 +156,9 @@ Android notification and exact-alarm permissions, battery restrictions, and devi
 
 ### Send an event or calendar
 
-To copy events into a writable Google calendar, select an event and choose **Share > Export to Google**. For several device events, open **Settings > Calendars > Manage feeds > Device calendars**, select a calendar, choose **Export to Google**, and select events. Choose a destination and confirm. Originals remain on the device; check Google before retrying an incomplete transfer to avoid duplicates. Local recurring events can be copied as a series or an occurrence; remote recurring events are copied as individual occurrences. Some remote reminders may not be available for copying.
+To copy events into a writable Google calendar, select an event and choose **Share > Export to Google**. For several device events, open **Settings > Calendars > Manage feeds**, select a device calendar, choose **Export to Google**, and select events. Choose a destination and confirm. After all copies are accepted, you can keep or delete the device originals; check Google before deleting them. Originals are always kept after an incomplete transfer, so check Google before retrying to avoid duplicates. Local recurring events can be copied and removed as a series or an occurrence; remote recurring events are copied as individual occurrences and their originals are kept. Some remote reminders may not be available for copying.
 
-1. Select an event and choose **Share > Export .ics**, or open **Settings > Calendars > Manage feeds > Device calendars** and choose a calendar's export option.
+1. Select an event and choose **Share > Export .ics**, or open **Settings > Calendars > Manage feeds** and choose a device calendar's export option.
 2. For a recurring local event, choose a single occurrence or the whole series. Emoji tags appear before exported event titles.
 3. Choose LocalSend, save a file, or try a compatible sharing app.
 4. Verify the file arrives and can be imported before removing local events. Saving or a successful transfer can offer a deletion prompt; the app never deletes the events automatically. Canceling or an unconfirmed share keeps them.

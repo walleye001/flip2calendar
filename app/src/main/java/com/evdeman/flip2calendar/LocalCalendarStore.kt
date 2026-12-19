@@ -11,6 +11,8 @@ import java.util.UUID
 
 internal data class LocalCalendar(val id: String, val name: String)
 
+internal data class ExportedLocalEvent(val event: LocalEvent, val occurrence: LocalDate?)
+
 internal data class LocalEvent(
     val id: String,
     val calendarId: String,
@@ -210,18 +212,27 @@ internal class LocalCalendarStore private constructor(context: Context) :
     }
 
     fun deleteExported(snapshot: List<LocalEvent>, occurrence: LocalDate? = null) {
-        require(snapshot.isNotEmpty())
         require(occurrence == null || snapshot.size == 1)
+        deleteExportedSelections(snapshot.map { ExportedLocalEvent(it, occurrence) })
+    }
+
+    fun deleteExportedSelections(selections: List<ExportedLocalEvent>) {
+        require(selections.isNotEmpty())
+        require(selections.map { it.event.id }.distinct().size == selections.size)
         val db = writableDatabase
         db.beginTransaction()
         try {
             val current = events().associateBy { it.id }
-            check(snapshot.all { current[it.id] == it }) {
+            check(selections.all { current[it.event.id] == it.event }) {
                 "Events changed since export; nothing was deleted"
             }
-            for (event in snapshot) {
-                if (occurrence != null) exclude(db, event.id, occurrence)
-                else check(db.delete("events", "id=?", arrayOf(event.id)) == 1)
+            for ((event, occurrence) in selections) {
+                if (occurrence != null) {
+                    check(localOccurrences(event, occurrence, occurrence).isNotEmpty()) {
+                        "Occurrence changed since export; nothing was deleted"
+                    }
+                    check(exclude(db, event.id, occurrence) != -1L) { "Could not remove occurrence; nothing was deleted" }
+                } else check(db.delete("events", "id=?", arrayOf(event.id)) == 1)
             }
             db.setTransactionSuccessful()
         } finally {
@@ -229,10 +240,9 @@ internal class LocalCalendarStore private constructor(context: Context) :
         }
     }
 
-    private fun exclude(db: SQLiteDatabase, id: String, date: LocalDate) {
+    private fun exclude(db: SQLiteDatabase, id: String, date: LocalDate): Long =
         db.insertWithOnConflict("exclusions", null, ContentValues().apply {
             put("event_id", id)
             put("event_date", date.toString())
         }, SQLiteDatabase.CONFLICT_IGNORE)
-    }
 }

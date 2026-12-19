@@ -49,6 +49,14 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="Google sign-in requires a browser. Once connected, routine sync does not; you may disable the browser and re-enable it if sign-in is needed again."
+            android:textColor="?attr/calendarTextSecondary"
+            android:textSize="14sp"
+            android:layout_marginBottom="16dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:text="Go to console.cloud.google.com, create a new project, enable the Google Calendar API, and create a Web Application OAuth client with http://localhost as the redirect URI."
             android:textColor="?attr/calendarTextSecondary"
             android:textSize="14sp"

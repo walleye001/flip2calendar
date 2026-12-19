@@ -26,18 +26,10 @@
             android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
             android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
             android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Add" />
-        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnEditFeed" style="@style/CalendarToolbarItem"
-            android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
-            android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
-            android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Edit" />
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnRefreshFeeds" style="@style/CalendarToolbarItem"
             android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
             android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
             android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Sync" />
-        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnConfigureGoogleFromFeeds" style="@style/CalendarToolbarItem"
-            android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
-            android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp"
-            android:autoSizeTextType="none" android:textSize="12sp" android:textAllCaps="false" android:text="Google" />
     </LinearLayout>
 
     <TextView
@@ -47,7 +39,7 @@
         android:paddingStart="6dp"
         android:paddingEnd="6dp"
         android:paddingTop="2dp"
-        android:text="OK toggles on/off. Edit shows full URL."
+        android:text="Select a calendar for options."
         android:textColor="?attr/calendarTextMuted"
         android:textSize="12sp" />
 
@@ -61,11 +53,4 @@
         android:drawSelectorOnTop="false"
         android:listSelector="?attr/calendarListSelector"
         android:choiceMode="singleChoice" />
-    <androidx.appcompat.widget.AppCompatButton
-        android:id="@+id/btnLocalCalendars"
-        style="@style/CalendarMenuRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Device calendars"
-        android:textSize="16sp" />
 </LinearLayout>

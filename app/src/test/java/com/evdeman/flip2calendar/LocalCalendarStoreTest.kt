@@ -3,6 +3,7 @@ package com.evdeman.flip2calendar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -13,6 +14,41 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], manifest = Config.NONE)
 class LocalCalendarStoreTest {
+    @Test
+    fun mixedExportDeletionIsAtomicAndRespectsOccurrenceScope() {
+        val store = LocalCalendarStore.get(RuntimeEnvironment.getApplication())
+        val day = LocalDate.of(2030, 1, 1)
+        val series = LocalEvent("series", LocalCalendarStore.DEFAULT_ID, "Weekly", day,
+            600, 660, false, "", "", "", "WEEKLY", emptyList())
+        val single = series.copy(id = "single", title = "Single", recurrence = "")
+        store.importEvents(listOf(series, single))
+        val occurrence = day.plusWeeks(1)
+        val selections = listOf(ExportedLocalEvent(single, null), ExportedLocalEvent(series, occurrence))
+        store.save(series.copy(title = "Changed"))
+        assertThrows(IllegalStateException::class.java) { store.deleteExportedSelections(selections) }
+        assertEquals(setOf("single", "series"), store.events().map { it.id }.toSet())
+        assertTrue(store.events().first { it.id == "series" }.excludedDates.isEmpty())
+        store.save(series)
+        store.deleteExportedSelections(selections)
+        val remaining = store.events().single()
+        assertEquals("series", remaining.id)
+        assertEquals(setOf(occurrence), remaining.excludedDates)
+    }
+
+    @Test
+    fun invalidOccurrenceRollsBackOtherDeletions() {
+        val store = LocalCalendarStore.get(RuntimeEnvironment.getApplication())
+        val event = LocalEvent("event", LocalCalendarStore.DEFAULT_ID, "Event", LocalDate.of(2030, 1, 1),
+            600, 660, false, "", "", "", "", emptyList())
+        val series = event.copy(id = "series", recurrence = "WEEKLY")
+        store.importEvents(listOf(event, series))
+        assertThrows(IllegalStateException::class.java) {
+            store.deleteExportedSelections(listOf(
+                ExportedLocalEvent(event, null), ExportedLocalEvent(series, series.date.plusDays(1))))
+        }
+        assertEquals(setOf("event", "series"), store.events().map { it.id }.toSet())
+    }
+
     @Test
     fun importPreservesExclusionsAndRollsBackOnFailure() {
         val store = LocalCalendarStore.get(RuntimeEnvironment.getApplication())
