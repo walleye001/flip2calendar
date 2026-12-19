@@ -175,12 +175,21 @@ Only encrypted LocalSend receivers are supported. Discovery is unauthenticated: 
 
 ### iCal workaround for shared calendars
 
-iCal subscriptions are read-only, so flipcal2 cannot directly write new events back to iCloud or another iCal provider. This workaround is for those feeds, not for writable Google calendars:
+iCal subscriptions are **read-only**: flipcal2 cannot write an event back through an iCal feed. For example, suppose you subscribe to a shared iPhone/iCloud calendar and take your flip phone out as a companion while your iPhone stays behind. You can save an event on the flip phone, then transfer it to your iPhone when the phones are together again.
 
-1. Create the event in a **device calendar** on the flip phone.
-2. Share the individual event, or export the whole device calendar, as an `.ics` file using LocalSend or another available file-sharing method.
-3. On your iPhone or other device, open the file in a compatible calendar app and import it into the intended shared calendar. The receiving app and provider determine whether that import is supported.
-4. Confirm the event appears in the shared source calendar and syncs as expected. Only then confirm the optional deletion of the local copy on the flip phone.
+![iCal workaround steps 1 to 3: save a local event, reconnect the phones to the same Wi-Fi, and export the event as an iCalendar file](docs/images/guide-ical-workaround-1.png)
+
+1. **While away:** On the flip phone, press **+New**, choose a **device calendar**, and save the event. It is stored locally, even offline; it has not yet been added to the shared calendar.
+2. **When together again:** Connect both phones to the same Wi-Fi. Install and open [LocalSend](https://localsend.org/) on the iPhone; flipcal2 already includes LocalSend on the flip phone.
+3. **Export:** On the flip phone, select the saved event and choose **Share > Export .ics**. For a recurring event, choose an occurrence or the whole series.
+
+![iCal workaround steps 4 to 6: send to the iPhone, import into a shared calendar, then verify before removing the local event](docs/images/guide-ical-workaround-2.png)
+
+4. **Transfer:** Choose **LocalSend**, find the iPhone or enter its IP, verify the receiver, and accept the file on the iPhone. If discovery fails, open LocalSend's **Send** tab on the iPhone and tap refresh during the search.
+5. **Import:** Open the received `.ics` on the iPhone and use a compatible calendar app to import it into the intended **writable shared calendar**. Import and calendar selection depend on the receiving app and provider; receiving a file alone does not add the event.
+6. **Verify, then remove:** After the file is sent, flipcal2 offers **Keep** or **Delete** for the exported local event. Leave that prompt open while you confirm the event was imported into the shared calendar and synced. Only then choose **Delete** to remove the local event and avoid a duplicate. If you cannot verify it yet, choose **Keep**; you can delete the local event later from its **Edit** screen.
+
+The deletion removes the event stored in flipcal2, not the `.ics` file on the iPhone. After the provider publishes the updated calendar, refresh the subscribed feed on the flip phone; the event appears there only if that feed includes it. This workaround is for read-only iCal feeds, not writable Google calendars.
 
 ### Import an `.ics` file
 
