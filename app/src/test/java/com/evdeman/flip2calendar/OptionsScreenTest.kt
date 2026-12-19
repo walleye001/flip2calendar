@@ -212,7 +212,7 @@ class OptionsScreenTest {
             requested = url
             JSONObject().put("tag_name", BuildConfig.FORK_RELEASE_TAG).put("body", "Installed notes")
         }
-        assertTrue(requested.endsWith("/releases/tags/${BuildConfig.FORK_RELEASE_TAG}"))
+        assertEquals("https://api.github.com/repos/walleye001/flipcal2/releases/tags/${BuildConfig.FORK_RELEASE_TAG}", requested)
         assertEquals("Installed notes", notes)
         assertEquals("", installedChangelog {
             JSONObject().put("tag_name", BuildConfig.FORK_RELEASE_TAG).put("body", JSONObject.NULL)

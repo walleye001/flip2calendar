@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
 
 internal fun installedChangelog(fetch: (String) -> JSONObject): String {
     val tag = BuildConfig.FORK_RELEASE_TAG
-    val release = fetch("https://api.github.com/repos/walleye001/flip2calendar/releases/tags/${android.net.Uri.encode(tag)}")
+    val release = fetch("https://api.github.com/repos/walleye001/flipcal2/releases/tags/${android.net.Uri.encode(tag)}")
     check(release.optString("tag_name") == tag) { "Installed release does not match $tag" }
     return if (release.isNull("body")) "" else release.getString("body")
 }
@@ -380,7 +380,7 @@ class OptionsActivity : AppCompatActivity() {
             try {
                 val release = withContext(Dispatchers.IO) {
                     if (beta) latestBetaRelease() else fetchRelease(
-                        "https://api.github.com/repos/walleye001/flip2calendar/releases/latest"
+                        "https://api.github.com/repos/walleye001/flipcal2/releases/latest"
                     )
                 }
                 if (release == null) {
@@ -448,7 +448,7 @@ class OptionsActivity : AppCompatActivity() {
         var latestVersion: ReleaseVersion? = null
         do {
             val request = Request.Builder()
-                .url("https://api.github.com/repos/walleye001/flip2calendar/releases?per_page=100&page=$page")
+                .url("https://api.github.com/repos/walleye001/flipcal2/releases?per_page=100&page=$page")
                 .header("Accept", "application/vnd.github+json").build()
             val releases = client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IllegalStateException("GitHub returned HTTP ${response.code}")

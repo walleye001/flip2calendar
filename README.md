@@ -4,7 +4,14 @@ A D-pad-friendly calendar for Android flip phones. Use Google Calendar, subscrib
 
 This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar), originally built for a jailbroken **TCL FLIP 2** running AOSP 11. The fork's iCalendar and local-calendar features are independent of upstream. Android 10 or later is required; KaiOS is not supported.
 
-[Download an APK](https://github.com/walleye001/flip2calendar/releases) · [Getting started](#getting-started) · [Phone controls](#phone-controls) · [Calendar sources](#calendar-sources) · [Import and export](#import-and-export)
+[Download an APK](https://github.com/walleye001/flipcal2/releases) · [Prerequisites](#prerequisites) · [Getting started](#getting-started) · [Phone controls](#phone-controls) · [Calendar sources](#calendar-sources) · [Import and export](#import-and-export)
+
+## Prerequisites
+
+- An Android 10 (API 29) or newer device; the TCL FLIP 2 requires AOSP and was originally used jailbroken. KaiOS is not supported.
+- An internet connection for iCal feeds, Google Calendar, and app updates. Device calendars work offline.
+- **Optional Google Calendar:** a Google account, a web OAuth client, and a browser on the phone for Google sign-in and consent. The browser is not needed for routine sync after authorization and can be disabled if the phone allows it; enable it again if reauthorization is needed. The app does not install or disable a browser.
+- To receive a Google credentials JSON file or calendar files via LocalSend, connect the phone and sending device to the same Wi-Fi.
 
 <table>
   <tr>
@@ -21,10 +28,10 @@ Screenshots are examples; appearance and menu details may vary by version and th
 
 ## Getting started
 
-1. Download an APK from [this fork's releases](https://github.com/walleye001/flip2calendar/releases). Stable and prerelease builds are labeled on the release page.
+1. Download an APK from [this fork's releases](https://github.com/walleye001/flipcal2/releases). Stable and prerelease builds are labeled on the release page.
 2. Install it on a compatible Android phone. For example, with USB debugging and ADB:
    ```text
-   adb install -r app-debug.apk
+   adb install -r flipcal2-v2.0.0.apk
    ```
    Use the downloaded APK's actual filename. If installing on the phone, allow installation from the chosen source when Android asks.
 3. Open flipcal2. Use **+New** to create a device event, or open **Settings > Calendars** to configure [iCal](#icalendar-feeds) or [Google Calendar](#google-calendar).
@@ -216,8 +223,8 @@ Release notes require internet access. Beta checks only offer newer, versioned p
 Requirements: JDK 17, Android Studio or a compatible Android SDK toolchain, Android SDK Platform 36, and an Android API 29+ target device. Google credentials are only needed for the optional Google integration.
 
 ```text
-git clone https://github.com/walleye001/flip2calendar.git
-cd flip2calendar
+git clone https://github.com/walleye001/flipcal2.git
+cd flipcal2
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -226,6 +233,6 @@ On Windows, use `gradlew.bat assembleDebug` instead. For device compatibility, j
 
 ## Contributing and license
 
-Please direct fork-specific issues and pull requests to [walleye001/flip2calendar](https://github.com/walleye001/flip2calendar). Upstream bug reports and fixes may also be useful to the original project.
+Please direct fork-specific issues and pull requests to [walleye001/flipcal2](https://github.com/walleye001/flipcal2). Upstream bug reports and fixes may also be useful to the original project.
 
 MIT — see [LICENSE](LICENSE). This fork preserves the original project's copyright and license notice; third-party dependency licenses apply separately.
