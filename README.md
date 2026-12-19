@@ -4,7 +4,7 @@ A D-pad-friendly calendar for Android flip phones. Use Google Calendar, subscrib
 
 This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemon/flip2calendar), originally built for a jailbroken **TCL FLIP 2** running AOSP 11. The fork's iCalendar and local-calendar features are independent of upstream. Android 10 or later is required; KaiOS is not supported.
 
-[Download an APK](https://github.com/walleye001/flipcal2/releases) · [Prerequisites](#prerequisites) · [Getting started](#getting-started) · [Phone controls](#phone-controls) · [Calendar sources](#calendar-sources) · [Import and export](#import-and-export)
+[Download an APK](https://github.com/walleye001/flipcal2/releases) · [Prerequisites](#prerequisites) · [Themes](#themes) · [Getting started](#getting-started) · [Phone controls](#phone-controls) · [Calendar sources](#calendar-sources) · [Import and export](#import-and-export)
 
 ## Prerequisites
 
@@ -25,6 +25,19 @@ This is a maintained fork of [jevdemon/flip2calendar](https://github.com/jevdemo
 </table>
 
 Screenshots are examples; appearance and menu details may vary by version and theme.
+
+## Themes
+
+Make flipcal2 your own with 13 themes. Choose one under **Settings > View > Theme**. These previews are rendered app views with sample events; actual appearance may vary by device.
+
+![Day view previews of all 13 flipcal2 themes](docs/images/theme-previews-day.png)
+
+<details>
+<summary>See all themes in week view</summary>
+
+![Week view previews of all 13 flipcal2 themes](docs/images/theme-previews-week.png)
+
+</details>
 
 ## Getting started
 
@@ -94,7 +107,7 @@ Use an iCal subscription URL from your calendar provider; no Google account or G
 3. Select the iCal row for on/off and edit/delete actions, or **Sync** to refresh enabled feeds.
 4. Set the background refresh interval between 15 minutes and 24 hours, or turn automatic checks off.
 
-To make a long URL easier to enter, text it to your phone and copy it if your phone supports copying, or use a smartphone-to-text-field app supported by your phone. You can also type the link once.
+To make a long URL easier to enter, text it to your phone and copy it if your phone supports copying, or use a smartphone-to-text-field app supported by your phone. You can also type the link as you only have to do it once.
 
 `http://`, `https://`, `webcal://`, and `webcals://` URLs are supported; `webcal` and `webcals` are normalized to HTTPS. Feed status reports invalid URLs, network/HTTP errors, invalid responses, and parsing failures. Cached events remain available after a failed refresh, and the next scheduled check retries it.
 
